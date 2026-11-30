@@ -8,6 +8,18 @@
  */
 
 import { GitHub, GitHubError } from './github.js';
+import {
+  MIN_PASSWORD_LENGTH,
+  VaultError,
+  clearVault,
+  cryptoAvailable,
+  openVault,
+  passwordIssue,
+  readVault,
+  sealVault,
+  vaultLabel,
+  writeVault,
+} from './vault.js';
 import { parsePost, serializePost, slugify, toDateInput } from './frontmatter.js';
 import { renderMarkdown } from './markdown.js';
 import { analyzeSeo } from './seo.js';
@@ -115,9 +127,28 @@ function setError(host, message) {
 }
 
 /* ── 저장소·토큰 ───────────────────────────────────────── */
+/* GitHub 토큰은 탭을 닫으면 사라지는 sessionStorage에만 둡니다.
+   브라우저에 오래 두고 싶을 때는 간편 비밀번호로 암호화한 보관함(vault.js)을
+   쓰고, 평문 토큰은 localStorage에 남기지 않습니다. */
 function readStoredToken() {
   try {
-    return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || '';
+    return sessionStorage.getItem(TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+/** 예전 버전이 localStorage에 평문으로 남긴 토큰 — 이번 세션으로 옮기고 지웁니다. */
+function takeLegacyToken() {
+  try {
+    const legacy = localStorage.getItem(TOKEN_KEY);
+    if (!legacy) return '';
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REMEMBER_KEY);
+    /* 이번 탭에 이미 세션 토큰이 있으면 그대로 두고, 예전 값만 지웁니다. */
+    if (sessionStorage.getItem(TOKEN_KEY)) return '';
+    sessionStorage.setItem(TOKEN_KEY, legacy);
+    return legacy;
   } catch {
     return '';
   }
@@ -131,14 +162,14 @@ function readStoredRepo() {
   }
 }
 
-function storeToken(token, remember) {
+function storeToken(token) {
   try {
-    sessionStorage.removeItem(TOKEN_KEY);
+    /* 이전 버전이 남긴 평문이 있으면 여기서도 지웁니다. */
     localStorage.removeItem(TOKEN_KEY);
-    (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
-    localStorage.setItem(REMEMBER_KEY, remember ? '1' : '0');
+    localStorage.removeItem(REMEMBER_KEY);
+    sessionStorage.setItem(TOKEN_KEY, token);
   } catch {
-    /* 저장소를 막아 둔 브라우저면 이번 세션에서만 메모리로 씁니다. */
+    /* 저장소를 막아 둔 브라우저면 이번 탭에서만 메모리로 씁니다. */
   }
 }
 
@@ -159,109 +190,447 @@ const parseRepoInput = (value) => {
   return { owner: parts[0], name: parts[1] };
 };
 
+/* ── 로그인 화면 공통 조각 ─────────────────────────────── */
+const loginMarkSvg = (size = 38) => `
+  <svg viewBox="0 0 40 40" width="${size}" height="${size}" fill="none" aria-hidden="true">
+    <rect width="40" height="40" rx="12" fill="currentColor" />
+    <circle cx="19" cy="18.6" r="8" stroke="#fbf7f0" stroke-width="2.4" />
+    <path d="M22.8 23.2 28.2 29" stroke="#fbf7f0" stroke-width="2.4" stroke-linecap="round" />
+  </svg>`;
+
+function loginBrandBlock(sub = '내 GitHub 토큰으로만 열리는 글쓰기 화면') {
+  return `
+    <div class="login__brand">
+      <span class="mark" aria-hidden="true">${loginMarkSvg()}</span>
+      <div>
+        <p class="login__title">쿼구리 관리자</p>
+        <p class="login__sub">${esc(sub)}</p>
+      </div>
+    </div>`;
+}
+
+function tokenHelpBlock() {
+  return `
+    <details class="login__help">
+      <summary>토큰은 어떻게 만드나요?</summary>
+      <ol>
+        <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub → Fine-grained personal access token 만들기</a>를 엽니다.</li>
+        <li>Token name에 <code>quoguri-admin</code>처럼 알아보기 쉬운 이름을 적습니다.</li>
+        <li>Expiration은 90일을 권장합니다. 만료되면 새 토큰으로 다시 로그인하면 됩니다.</li>
+        <li>Repository access → <strong>Only select repositories</strong> → <strong>${esc(REPO_HINT)}</strong> 저장소만 선택합니다.</li>
+        <li>Repository permissions → <strong>Contents: Read and write</strong> (Metadata는 자동으로 Read).</li>
+        <li>Generate token 후 나온 <code>github_pat_…</code> 값을 위 칸에 붙여 넣습니다. 이 값은 다시 볼 수 없으니 안전한 곳에 따로 보관하세요.</li>
+      </ol>
+      <p class="login__warn">
+        토큰은 이 브라우저를 벗어나지 않고 <code>api.github.com</code> 외에는 전송되지 않습니다.
+        간편 비밀번호를 정하면 토큰은 그 비밀번호로 암호화되어 이 브라우저에만 저장됩니다.
+      </p>
+    </details>`;
+}
+
+const loginFoot = () =>
+  `<p class="login__foot">© ${new Date().getFullYear()} 쿼구리 · 이 화면은 검색엔진에 노출되지 않습니다</p>`;
+
 /* ── 로그인 화면 ───────────────────────────────────────── */
+/** 보관함이 있으면 잠금 해제 화면, 없으면 처음 설정 화면. */
 function renderLogin(message = '') {
+  const vault = readVault();
+  if (vault) renderUnlock(vault, message);
+  else renderSetup(message);
+}
+
+/* 처음 1회: GitHub 키 확인 → 간편 비밀번호 설정 → 암호화해 저장 */
+function renderSetup(message = '') {
   document.title = '로그인 · 쿼구리 관리자';
   state.view = 'login';
   state.section = 'posts';
+  const canSeal = cryptoAvailable();
+
   root().innerHTML = `
     <div class="login">
       <div class="login__card">
-        <div class="login__brand">
-          <span class="mark" aria-hidden="true">
-            <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
-              <rect width="40" height="40" rx="12" fill="currentColor" />
-              <circle cx="19" cy="18.6" r="8" stroke="#fbf7f0" stroke-width="2.4" />
-              <path d="M22.8 23.2 28.2 29" stroke="#fbf7f0" stroke-width="2.4" stroke-linecap="round" />
-            </svg>
-          </span>
-          <div>
-            <p class="login__title">쿼구리 관리자</p>
-            <p class="login__sub">내 GitHub 토큰으로만 열리는 글쓰기 화면</p>
-          </div>
-        </div>
+        ${loginBrandBlock()}
 
-        <form id="login-form" autocomplete="off">
-          <label class="field">
-            <span class="field__label">GitHub Personal Access Token</span>
-            <input id="login-token" type="password" inputmode="text" spellcheck="false"
-              autocomplete="off" placeholder="github_pat_…" required />
-          </label>
+        <form id="setup-form" autocomplete="off">
+          <section class="setup-step" id="step-key">
+            <div class="setup-step__head">
+              <span class="setup-step__no" aria-hidden="true">1</span>
+              <div>
+                <p class="setup-step__title">GitHub 키 확인</p>
+                <p class="setup-step__sub">이 키로 ${esc(REPO_HINT)} 저장소에 글을 쓸 수 있는지 GitHub에 직접 물어봅니다.</p>
+              </div>
+            </div>
 
-          <details class="login__advanced">
-            <summary>저장소를 직접 지정하기 (보통은 자동으로 찾습니다)</summary>
             <label class="field">
-              <span class="field__label">owner/repo</span>
-              <input id="login-repo" type="text" spellcheck="false" autocomplete="off"
-                placeholder="예: 내아이디/quoguri-blog" />
+              <span class="field__label">GitHub Personal Access Token</span>
+              <input id="login-token" type="password" inputmode="text" spellcheck="false"
+                autocomplete="off" placeholder="github_pat_…" required />
             </label>
-          </details>
 
-          <label class="check">
-            <input id="login-remember" type="checkbox" />
-            <span>이 브라우저에 토큰 기억하기 (내 기기에서만)</span>
-          </label>
+            <details class="login__advanced">
+              <summary>저장소를 직접 지정하기 (보통은 자동으로 찾습니다)</summary>
+              <label class="field">
+                <span class="field__label">owner/repo</span>
+                <input id="login-repo" type="text" spellcheck="false" autocomplete="off"
+                  placeholder="예: 내아이디/quoguri-blog" />
+              </label>
+            </details>
+
+            <div class="setup-step__actions">
+              <button class="btn btn--sm" type="button" id="key-check">키 확인</button>
+              <p class="key-state" id="key-state" hidden aria-live="polite"></p>
+            </div>
+          </section>
+
+          <section class="setup-step" id="step-pass" aria-disabled="true">
+            <div class="setup-step__head">
+              <span class="setup-step__no" aria-hidden="true">2</span>
+              <div>
+                <p class="setup-step__title">간편 비밀번호 정하기</p>
+                <p class="setup-step__sub">
+                  다음부터는 이 비밀번호만 넣으면 열립니다. GitHub 키는 이 비밀번호로 암호화해
+                  이 브라우저에만 저장해요.
+                </p>
+              </div>
+            </div>
+
+            <label class="field">
+              <span class="field__label">간편 비밀번호 <em>${MIN_PASSWORD_LENGTH}자 이상</em></span>
+              <input id="setup-pass" type="password" autocomplete="off" disabled />
+            </label>
+            <label class="field">
+              <span class="field__label">한 번 더</span>
+              <input id="setup-pass2" type="password" autocomplete="off" disabled />
+            </label>
+            <p class="login__hint">
+              비밀번호 자체는 저장되지 않습니다. 잊으면 초기화한 뒤 GitHub 키를 다시 넣어야 하고,
+              길수록 안전해요.
+            </p>
+          </section>
 
           <p class="login__error" id="login-error" hidden></p>
 
-          <button class="btn btn--primary btn--block" type="submit" id="login-submit">로그인</button>
+          <button class="btn btn--primary btn--block" type="submit" id="setup-submit" disabled>
+            간편 로그인 시작
+          </button>
+
+          ${
+            canSeal
+              ? ''
+              : `<p class="login__warn">
+                  이 주소는 암호화(Web Crypto)를 쓸 수 없는 연결이에요. https 주소나 localhost에서 열면
+                  간편 비밀번호를 쓸 수 있습니다. 지금은 키를 저장하지 않고 이번 탭에서만 쓸 수 있어요.
+                </p>`
+          }
         </form>
 
-        <details class="login__help">
-          <summary>토큰은 어떻게 만드나요?</summary>
-          <ol>
-            <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub → Fine-grained personal access token 만들기</a>를 엽니다.</li>
-            <li>Token name에 <code>quoguri-admin</code>처럼 알아보기 쉬운 이름을 적습니다.</li>
-            <li>Expiration은 90일을 권장합니다. 만료되면 새 토큰으로 다시 로그인하면 됩니다.</li>
-            <li>Repository access → <strong>Only select repositories</strong> → <strong>${esc(REPO_HINT)}</strong> 저장소만 선택합니다.</li>
-            <li>Repository permissions → <strong>Contents: Read and write</strong> (Metadata는 자동으로 Read).</li>
-            <li>Generate token 후 나온 <code>github_pat_…</code> 값을 위 칸에 붙여 넣습니다. 이 값은 다시 볼 수 없으니 안전한 곳에 따로 보관하세요.</li>
-          </ol>
-          <p class="login__warn">
-            토큰은 이 브라우저 안(탭을 닫으면 사라지는 저장소)에서만 쓰이고, <code>api.github.com</code> 외에는 전송되지 않습니다.
-            공용 PC에서는 '기억하기'를 켜지 마세요.
-          </p>
-        </details>
+        ${tokenHelpBlock()}
       </div>
 
-      <p class="login__foot">© ${new Date().getFullYear()} 쿼구리 · 이 화면은 검색엔진에 노출되지 않습니다</p>
+      ${loginFoot()}
     </div>
   `;
 
-  const form = document.getElementById('login-form');
+  const form = document.getElementById('setup-form');
   const tokenInput = document.getElementById('login-token');
   const repoInput = document.getElementById('login-repo');
-  const remember = document.getElementById('login-remember');
+  const keyCheck = document.getElementById('key-check');
+  const keyState = document.getElementById('key-state');
+  const stepPass = document.getElementById('step-pass');
+  const passInput = document.getElementById('setup-pass');
+  const pass2 = document.getElementById('setup-pass2');
   const errorBox = document.getElementById('login-error');
-  const submit = document.getElementById('login-submit');
+  const submit = document.getElementById('setup-submit');
 
   repoInput.value = readStoredRepo();
   setError(errorBox, message);
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
+  if (!canSeal) {
+    stepPass.hidden = true;
+    submit.textContent = '키 확인하고 이번만 로그인';
+  }
+
+  let verified = null;
+
+  const lockPassword = () => {
+    stepPass.setAttribute('aria-disabled', 'true');
+    passInput.disabled = true;
+    pass2.disabled = true;
+    if (canSeal) submit.textContent = '간편 로그인 시작';
+  };
+
+  const forgetKey = () => {
+    if (!verified) return;
+    verified = null;
+    keyState.hidden = true;
+    keyState.className = 'key-state';
+    keyState.textContent = '';
+    keyCheck.textContent = '키 확인';
+    lockPassword();
+    submit.disabled = true;
+  };
+
+  const showKeyState = (kind, html) => {
+    keyState.hidden = false;
+    keyState.className = `key-state key-state--${kind}`;
+    keyState.innerHTML = html;
+  };
+
+  const checkKey = async () => {
     const token = tokenInput.value.trim();
     if (!token) {
-      setError(errorBox, '토큰을 입력해 주세요.');
+      showKeyState('bad', '토큰을 입력해 주세요.');
+      tokenInput.focus();
       return;
     }
-    submit.disabled = true;
-    submit.textContent = '확인 중…';
     setError(errorBox, '');
+    keyCheck.disabled = true;
+    keyCheck.textContent = '확인 중…';
+    showKeyState('busy', '<span class="spinner" aria-hidden="true"></span> GitHub에 확인하는 중…');
     try {
-      await connect(token, parseRepoInput(repoInput.value), Boolean(remember.checked));
-    } catch (error) {
-      setError(errorBox, error?.message || '로그인하지 못했어요.');
+      const session = await verifyKey(token, parseRepoInput(repoInput.value));
+      verified = { ...session, token };
+      showKeyState(
+        'ok',
+        `<span class="key-state__check" aria-hidden="true">✓</span>
+         <span class="key-state__text">
+           <span class="key-state__line"><strong>@${esc(session.user.login)}</strong> 확인됨</span>
+           <span class="key-state__sub">${esc(session.repo.owner)}/${esc(session.repo.name)} · 쓰기 권한</span>
+         </span>`,
+      );
+      keyCheck.textContent = '다시 확인';
+      stepPass.setAttribute('aria-disabled', 'false');
       submit.disabled = false;
-      submit.textContent = '로그인';
+      if (canSeal) {
+        passInput.disabled = false;
+        pass2.disabled = false;
+        passInput.focus();
+      } else {
+        submit.focus();
+      }
+    } catch (error) {
+      verified = null;
+      submit.disabled = true;
+      lockPassword();
+      showKeyState('bad', esc(error?.message || '키를 확인하지 못했어요.'));
+      keyCheck.textContent = '키 확인';
+    } finally {
+      keyCheck.disabled = false;
     }
+  };
+
+  keyCheck.addEventListener('click', checkKey);
+  tokenInput.addEventListener('input', forgetKey);
+  repoInput.addEventListener('input', forgetKey);
+  tokenInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!verified) checkKey();
+    }
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!verified) {
+      if (canSeal) checkKey();
+      else showKeyState('bad', '먼저 키를 확인해 주세요.');
+      return;
+    }
+
+    setError(errorBox, '');
+    if (canSeal) {
+      const issue = passwordIssue(passInput.value);
+      if (issue) {
+        setError(errorBox, issue);
+        passInput.focus();
+        return;
+      }
+      if (passInput.value !== pass2.value) {
+        setError(errorBox, '두 비밀번호가 서로 달라요. 같은 비밀번호를 두 번 넣어 주세요.');
+        pass2.focus();
+        return;
+      }
+    }
+
+    submit.disabled = true;
+    submit.textContent = '여는 중…';
+
+    let saveError = '';
+    if (canSeal) {
+      try {
+        const vault = await sealVault({
+          password: passInput.value,
+          token: verified.token,
+          login: verified.user.login,
+          repo: `${verified.repo.owner}/${verified.repo.name}`,
+        });
+        writeVault(vault);
+      } catch (error) {
+        /* 저장소를 막아 둔 브라우저라도 이번 탭에서는 쓸 수 있게 합니다. */
+        saveError = error?.message || '간편 로그인을 저장하지 못했어요.';
+      }
+    }
+
+    startSession(verified, verified.token);
+    renderApp();
+    if (saveError) {
+      window.setTimeout(() => toast(`${saveError} 이번 탭에서만 로그인했어요.`, 'error'), 300);
+    } else if (canSeal) {
+      window.setTimeout(
+        () => toast('간편 로그인을 저장했어요. 다음부터는 비밀번호만 넣으면 됩니다.'),
+        300,
+      );
+    }
+    await loadPosts();
   });
 
   window.setTimeout(() => tokenInput.focus(), 60);
 }
 
+/* 재방문: 간편 비밀번호만 넣으면 암호화된 키를 풀어 바로 로그인 */
+function renderUnlock(vault, message = '') {
+  document.title = '잠금 해제 · 쿼구리 관리자';
+  state.view = 'login';
+  state.section = 'posts';
+  const meta = vaultLabel(vault);
+  const canUnlock = cryptoAvailable();
+
+  root().innerHTML = `
+    <div class="login">
+      <div class="login__card">
+        ${loginBrandBlock('간편 비밀번호로 여는 글쓰기 화면')}
+
+        <div class="unlock__who">
+          <span class="unlock__lock" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="4.5" y="10" width="15" height="10.5" rx="2.6" />
+              <path d="M8 10V7.4a4 4 0 0 1 8 0V10" stroke-linecap="round" />
+              <circle cx="12" cy="15.2" r="1.1" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <div>
+            <p class="unlock__login">${meta.login ? `@${esc(meta.login)}` : '저장된 GitHub 키'}</p>
+            <p class="login__sub">${esc(meta.repo || REPO_HINT)} · 이 브라우저에 암호화해 저장됨</p>
+          </div>
+        </div>
+
+        <form id="unlock-form" autocomplete="off">
+          <label class="field">
+            <span class="field__label">간편 비밀번호</span>
+            <input id="unlock-pass" type="password" autocomplete="off" placeholder="••••"
+              ${canUnlock ? 'required' : 'disabled'} />
+          </label>
+
+          <p class="login__error" id="unlock-error" hidden></p>
+
+          <button class="btn btn--primary btn--block" type="submit" id="unlock-submit"
+            ${canUnlock ? '' : 'disabled'}>열기</button>
+        </form>
+
+        ${
+          canUnlock
+            ? ''
+            : `<p class="login__warn">
+                이 주소는 암호화(Web Crypto)를 쓸 수 없는 연결이에요. https 주소나 localhost에서 열어 주세요.
+              </p>`
+        }
+
+        <div class="login__links">
+          <button class="linkish" type="button" id="unlock-reconnect">다른 GitHub 키로 다시 연결</button>
+          <button class="linkish linkish--danger" type="button" id="unlock-reset">초기화</button>
+        </div>
+
+        <p class="login__hint">
+          비밀번호를 잊었다면 초기화한 뒤 GitHub 키를 다시 넣어 주세요.
+          저장된 키는 이 브라우저를 벗어나지 않습니다.
+        </p>
+      </div>
+
+      ${loginFoot()}
+    </div>
+  `;
+
+  const form = document.getElementById('unlock-form');
+  const passInput = document.getElementById('unlock-pass');
+  const errorBox = document.getElementById('unlock-error');
+  const submit = document.getElementById('unlock-submit');
+  const reconnect = document.getElementById('unlock-reconnect');
+  const reset = document.getElementById('unlock-reset');
+
+  setError(errorBox, message);
+  let attempts = 0;
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const password = passInput.value;
+    if (!password) {
+      setError(errorBox, '간편 비밀번호를 입력해 주세요.');
+      passInput.focus();
+      return;
+    }
+    setError(errorBox, '');
+    submit.disabled = true;
+    submit.textContent = '여는 중…';
+    try {
+      const opened = await openVault(vault, password);
+      await connect(opened.token, parseRepoInput(opened.repo));
+      return;
+    } catch (error) {
+      attempts += 1;
+      let text = error?.message || '열지 못했어요.';
+      if (error instanceof VaultError) {
+        if (error.code === 'bad_password') {
+          text =
+            attempts >= 3
+              ? '간편 비밀번호가 맞지 않아요. 잊었다면 아래 초기화를 눌러 키를 다시 넣어 주세요.'
+              : '간편 비밀번호가 맞지 않아요.';
+        }
+        passInput.select();
+      } else if (error instanceof GitHubError) {
+        text = `${error.message} 저장된 키가 만료됐다면 '다른 GitHub 키로 다시 연결'로 새 키를 넣어 주세요.`;
+        reconnect.classList.add('is-urgent');
+      }
+      setError(errorBox, text);
+      submit.disabled = false;
+      submit.textContent = '열기';
+      passInput.focus();
+    }
+  });
+
+  reconnect.addEventListener('click', () => {
+    renderSetup('새 GitHub 키로 연결하면 저장된 키를 새 키로 바꿔요.');
+  });
+
+  reset.addEventListener('click', () => {
+    const ok = window.confirm(
+      '저장된 GitHub 키와 간편 비밀번호를 이 브라우저에서 지울까요?\n비밀번호를 잊었다면 GitHub 키를 다시 넣어야 합니다.',
+    );
+    if (!ok) return;
+    clearVault();
+    clearSession();
+    renderSetup('저장된 키를 지웠어요. GitHub 키부터 다시 넣어 주세요.');
+  });
+
+  window.setTimeout(() => canUnlock && passInput.focus(), 60);
+}
+
+/* 세션으로 바로 연결하는 동안의 짧은 대기 화면 */
+function renderBusy(message) {
+  document.title = '연결 중 · 쿼구리 관리자';
+  state.view = 'login';
+  root().innerHTML = `
+    <div class="login">
+      <div class="login__card login__card--busy">
+        <span class="spinner spinner--lg" aria-hidden="true"></span>
+        <p class="login__sub">${esc(message)}</p>
+      </div>
+    </div>
+  `;
+}
+
 /* ── 연결 ─────────────────────────────────────────────── */
-async function connect(token, manualRepo, remember = false) {
+/** 키가 유효한지, 이 저장소에 쓸 수 있는지 GitHub에 직접 물어봅니다. (저장은 하지 않음) */
+async function verifyKey(token, manualRepo) {
   const gh = new GitHub(token, manualRepo || { owner: '', name: '' });
   const user = await gh.getUser();
 
@@ -292,19 +661,28 @@ async function connect(token, manualRepo, remember = false) {
     throw error;
   }
 
+  return { gh, user, repo };
+}
+
+/** 확인된 세션으로 관리자 화면을 엽니다. 토큰은 이 탭에만 남습니다. */
+function startSession({ gh, user, repo }, token) {
   state.gh = gh;
   state.user = user;
   state.repo = repo;
   state.posts = [];
   state.loadedAt = 0;
   state.current = null;
-  storeToken(token, remember);
+  storeToken(token);
   try {
     localStorage.setItem(REPO_KEY, `${repo.owner}/${repo.name}`);
   } catch {
     /* noop */
   }
+}
 
+async function connect(token, manualRepo) {
+  const session = await verifyKey(token, manualRepo);
+  startSession(session, token);
   renderApp();
   await loadPosts();
 }
@@ -331,6 +709,7 @@ function renderApp() {
           </nav>
         </div>
         <div class="topbar__right">
+          ${state.user?.login ? `<span class="topbar__who" title="로그인한 GitHub 계정">@${esc(state.user.login)}</span>` : ''}
           <span class="topbar__repo" title="현재 저장소">${esc(state.repo.owner)}/${esc(state.repo.name)}</span>
           <a class="topbar__link" href="${esc(siteHome())}" target="_blank" rel="noopener noreferrer">사이트 열기 ↗</a>
           <button class="btn btn--ghost" type="button" id="logout">로그아웃</button>
@@ -2211,15 +2590,24 @@ function bindShortcut() {
 
 export function initAdmin() {
   bindShortcut();
+  const legacy = takeLegacyToken();
   const token = readStoredToken();
   if (!token) {
     renderLogin();
     return;
   }
 
-  renderLogin('저장된 토큰으로 연결하는 중…');
-  connect(token, parseRepoInput(readStoredRepo()), false).catch((error) => {
-    clearSession();
-    renderLogin(error?.message || '저장된 토큰으로 로그인하지 못했어요. 새 토큰을 넣어 주세요.');
-  });
+  renderBusy('저장된 세션으로 연결하는 중…');
+  connect(token, parseRepoInput(readStoredRepo()))
+    .then(() => {
+      if (!legacy) return;
+      toast(
+        '브라우저에 평문으로 남아 있던 키를 이번 탭으로 옮기고 지웠어요. 로그아웃하면 간편 비밀번호를 정할 수 있습니다.',
+        'ok',
+      );
+    })
+    .catch((error) => {
+      clearSession();
+      renderLogin(error?.message || '저장된 키로 로그인하지 못했어요. 새 키를 넣어 주세요.');
+    });
 }

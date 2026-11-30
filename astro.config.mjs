@@ -76,8 +76,9 @@ export default defineConfig({
       // 표를 가로 스크롤 래퍼로 감싸 본문 폭에서 표가 잘리지 않게 합니다.
       rehypePlugins: [rehypeTableWrap, rehypeBasePaths(base)],
     }),
+    // 코드블록은 크림 바탕 + 어두운 글자 한 가지로. (다크 테마 변수를 섞지 않아 대비가 흐려지지 않습니다)
     shikiConfig: {
-      themes: { light: 'github-light', dark: 'github-dark-dimmed' },
+      theme: 'github-light',
       wrap: true,
     },
   },

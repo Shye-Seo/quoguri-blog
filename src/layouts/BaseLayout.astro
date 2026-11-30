@@ -73,7 +73,7 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 
     <meta name="generator" content={Astro.generator} />
     <meta name="author" content={site.author.name} />
-    <meta name="theme-color" content="#faf8f3" />
+    <meta name="theme-color" content="#fbf6ef" />
     <meta name="format-detection" content="telephone=no" />
 
     <link rel="icon" type="image/svg+xml" href={asset('/favicon.svg')} />
@@ -104,7 +104,7 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={imageAlt} />
 
-    <!-- 폰트: 제목·UI는 Paperlogy, 본문은 장문 가독성이 좋은 Pretendard -->
+    <!-- 폰트: 영문 디스플레이는 Instrument Serif(셀프 호스팅), 한글 제목은 Paperlogy, 본문은 Pretendard -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link
       rel="stylesheet"
@@ -112,6 +112,7 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     />
     <link rel="preload" type="font/woff2" as="font" crossorigin
       href="https://cdn.jsdelivr.net/gh/fonts-archive/Paperlogy/Paperlogy-8ExtraBold.woff2" />
+    <link rel="preload" type="font/woff2" as="font" crossorigin href={asset('/fonts/InstrumentSerif-Italic.woff2')} />
 
     {
       adsense.enabled && (

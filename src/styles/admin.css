@@ -336,6 +336,238 @@ code {
   color: var(--mute);
 }
 
+.login__card--busy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 44px 26px;
+  text-align: center;
+}
+
+.login__hint {
+  margin-top: 10px;
+  font-size: 0.75rem;
+  line-height: 1.55;
+  color: var(--mute);
+}
+
+/* ── 첫 설정: 1 키 확인 → 2 간편 비밀번호 ─────────────── */
+.setup-step {
+  padding: 18px 0 16px;
+  border-bottom: 1px dashed var(--line);
+  transition: opacity 0.2s ease;
+}
+
+.setup-step:first-of-type {
+  padding-top: 2px;
+}
+
+.setup-step[aria-disabled='true'] {
+  opacity: 0.5;
+}
+
+.setup-step__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.setup-step__no {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--panel-soft);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--mute);
+}
+
+.setup-step__title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.setup-step__sub {
+  margin-top: 3px;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--mute);
+}
+
+.setup-step__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+/* 확인 상태: 진행 중 / 성공(초록 체크) / 실패 */
+.key-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.key-state--busy {
+  color: var(--mute);
+}
+
+.key-state--ok {
+  padding: 6px 12px 6px 9px;
+  border: 1px solid color-mix(in srgb, var(--ok) 30%, var(--line));
+  border-radius: 10px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.key-state--ok .key-state__check {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: #fff;
+  font-size: 0.68rem;
+  line-height: 1;
+}
+
+.key-state__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.key-state__line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.key-state__sub {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.key-state--bad {
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: var(--bad-soft);
+  color: var(--bad);
+  max-width: 100%;
+}
+
+.spinner {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border: 2px solid color-mix(in srgb, var(--mute) 35%, transparent);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  vertical-align: -2px;
+}
+
+.spinner--lg {
+  width: 26px;
+  height: 26px;
+  border-width: 3px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .spinner--lg {
+    animation-duration: 2.4s;
+  }
+}
+
+/* ── 잠금 해제 ───────────────────────────────────────── */
+.unlock__who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-soft);
+}
+
+.unlock__lock {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.unlock__login {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.login__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.linkish {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.linkish:hover {
+  color: var(--ink);
+}
+
+.linkish--danger {
+  color: var(--bad);
+}
+
+.linkish.is-urgent {
+  padding: 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--bad) 34%, var(--line));
+  border-radius: 999px;
+  background: var(--bad-soft);
+  text-decoration: none;
+  font-weight: 600;
+}
+
 /* ── 폼 요소 ─────────────────────────────────────────── */
 .field {
   display: flex;
@@ -482,6 +714,12 @@ textarea::placeholder {
   gap: 12px;
   font-size: 0.78rem;
   color: var(--mute);
+}
+
+.topbar__who {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
 }
 
 .topbar__repo {
@@ -1444,6 +1682,10 @@ textarea::placeholder {
   }
 
   .topbar__repo {
+    display: none;
+  }
+
+  .topbar__who {
     display: none;
   }
 }

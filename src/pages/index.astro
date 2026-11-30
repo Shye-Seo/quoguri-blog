@@ -73,18 +73,28 @@ const jsonLd = [
 <BaseLayout jsonLd={jsonLd}>
   <section class="hero">
     <div class="container">
-      <p class="hero__eyebrow">{site.nameEn} · {site.name}</p>
-      <h1 class="hero__word">
-        quoguri<span class="hero__dot">.</span>
-        <span class="sr-only"> — 쿼구리, 직접 만들어 보고 직접 써본 것만 기록하는 블로그</span>
-      </h1>
-      <p class="hero__lede">
-        직접 만들어 보고, 직접 써보고, 남는 것만 기록해요. 리뷰와 일상, 그리고 직접 만든 작은 웹 게임까지.
-      </p>
-      <div class="hero__meta">
-        <span>기록 {total}편</span>
-        <span>게임 {gameList.length}개</span>
-        <span>2026년 11월부터</span>
+      <div class="hero__rule">
+        <p class="hero__eyebrow">{site.nameEn} · {site.name}</p>
+        <p class="hero__folio">vol. 01 <span aria-hidden="true">/</span> 2026</p>
+      </div>
+
+      <div class="hero__head">
+        <h1 class="hero__word">
+          quoguri<span class="hero__dot">.</span>
+          <span class="sr-only"> — 쿼구리, 직접 만들어 보고 직접 써본 것만 기록하는 블로그</span>
+        </h1>
+        <p class="hero__kicker">직접 해본 것만<br />쓰는 기록장</p>
+      </div>
+
+      <div class="hero__body">
+        <p class="hero__lede">
+          직접 만들어 보고, 직접 써보고, 남는 것만 기록해요. 리뷰와 일상, 그리고 직접 만든 작은 웹 게임까지.
+        </p>
+        <div class="hero__meta">
+          <span>기록 {total}편</span>
+          <span>게임 {gameList.length}개</span>
+          <span>2026년 11월부터</span>
+        </div>
       </div>
     </div>
   </section>

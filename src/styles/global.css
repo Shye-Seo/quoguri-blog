@@ -29,33 +29,56 @@
   src: url('https://cdn.jsdelivr.net/gh/fonts-archive/Paperlogy/Paperlogy-8ExtraBold.woff2') format('woff2');
 }
 
+/* Instrument Serif — 영문 디스플레이·숫자용 세리프 (SIL OFL, 셀프 호스팅) */
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/InstrumentSerif-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/InstrumentSerif-Italic.woff2') format('woff2');
+}
+
 /* ── 토큰 ───────────────────────────────────────────────── */
 :root {
   color-scheme: light;
-  --bg: #faf8f3;
-  --bg-tint: #f3efe5;
-  --bg-deep: #eee9dd;
-  --card: #ffffff;
-  --card-warm: #fffdf8;
-  --line: #e6e3dc;
-  --line-strong: #d5d0c4;
-  --ink: #262822;
-  --ink-2: #4a4c43;
-  --muted: #7a7c71;
-  --lilac: #b3a0e8;
-  --lilac-ink: #6d55ab;
-  --lilac-soft: #efe9fa;
-  --butter: #e3c98a;
-  --butter-soft: #f8f1dd;
-  --sage: #8ca181;
-  --sage-ink: #5b7053;
-  --sage-soft: #e9eee3;
-  --clay: #c9925e;
-  --clay-soft: #f5e8da;
-  --radius-sm: 10px;
-  --radius: 16px;
-  --radius-lg: 22px;
-  --shadow-card: 0 1px 0 rgba(38, 40, 34, 0.02), 0 18px 40px -34px rgba(38, 40, 34, 0.4);
+  --bg: #fbf6ef;
+  --bg-tint: #f5ede2;
+  --bg-deep: #ede3d5;
+  --card: #fffdfa;
+  --card-warm: #fffcf7;
+  --line: #ede4d8;
+  --line-strong: #dcd1c0;
+  --ink: #2a2521;
+  --ink-2: #4c463f;
+  --muted: #7c736a;
+  --lilac: #b6a2cf;
+  --lilac-ink: #6e5590;
+  --lilac-soft: #f1e9f6;
+  --butter: #e4c98c;
+  --butter-soft: #faf2dc;
+  --sage: #93a683;
+  --sage-ink: #5f7152;
+  --sage-soft: #ebf0e4;
+  --clay: #c98f7e;
+  --clay-soft: #f7e9e3;
+  --radius-sm: 12px;
+  --radius: 20px;
+  --radius-lg: 26px;
+  --glass-line: rgba(255, 255, 255, 0.85);
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 24px 50px -42px rgba(74, 57, 50, 0.5),
+    0 0 0 1px rgba(42, 37, 33, 0.035);
+  --shadow-lift:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 32px 64px -46px rgba(74, 57, 50, 0.55),
+    0 0 0 1px rgba(42, 37, 33, 0.05);
   --max: 1160px;
   --max-prose: 724px;
   --header-h: 66px;
@@ -63,7 +86,8 @@
     'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
   --font-display: 'Paperlogy', 'Pretendard Variable', Pretendard, -apple-system, system-ui,
     'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  --font-ui: 'Paperlogy', 'Pretendard Variable', Pretendard, -apple-system, system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-ui: 'Pretendard Variable', Pretendard, -apple-system, system-ui, sans-serif;
   --font-mono: 'SFMono-Regular', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace;
 }
 
@@ -556,9 +580,9 @@ ol {
 .hero__word {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(66px, 15.6vw, 188px);
-  line-height: 0.86;
-  letter-spacing: -0.052em;
+  font-size: clamp(36px, 4.4vw, 52px);
+  line-height: 1;
+  letter-spacing: -0.04em;
   color: var(--ink);
   margin-top: 18px;
   word-break: normal;
@@ -2833,4 +2857,672 @@ ol {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ==========================================================
+   v2 — Cream Glass Editorial 스킨
+   크림 바탕 + 유리 카드 + 헤어라인 + 세리프 디스플레이
+   (v1의 에디토리얼 미니멀 위에 얹는 레이어)
+   ========================================================== */
+
+/* ── 바탕: 크림 + 파스텔 빛 3겹 + 종이 결 ───────────────── */
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(980px 560px at 6% -8%, #f8dfda 0%, transparent 62%),
+    radial-gradient(820px 480px at 98% 0%, #e9dff6 0%, transparent 58%),
+    radial-gradient(900px 560px at 50% 106%, #e3edf7 0%, transparent 56%);
+  background-attachment: fixed, fixed, fixed;
+  color: var(--ink);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.site-header,
+main,
+.site-footer {
+  position: relative;
+  z-index: 1;
+}
+
+::selection {
+  background: var(--lilac-soft);
+  color: var(--lilac-ink);
+}
+
+/* ── 헤더: 유리 바 ─────────────────────────────────────── */
+.site-header {
+  background: rgba(251, 246, 239, 0.7);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 1px 0 rgba(42, 37, 33, 0.04);
+  backdrop-filter: blur(22px) saturate(1.3);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+}
+
+.brand__name {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+.site-nav__link {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+
+.site-nav__link:hover {
+  color: var(--ink);
+}
+
+.site-nav__link[aria-current='page'] {
+  color: var(--ink);
+  border-bottom-color: var(--lilac);
+}
+
+.site-nav li + li::before {
+  color: var(--line-strong);
+}
+
+.icon-btn:hover {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+/* ── 히어로: 콤팩트 마스트헤드 ───────────────────────────
+   상단 네비게이션의 로고와 겹치지 않도록 워드마크는 44~52px로 두고
+   얇은 괘선 · 폴리오 · 키커로 에디토리얼 리듬을 만듭니다. */
+.hero {
+  padding-block: clamp(28px, 3.6vw, 44px) clamp(26px, 3.4vw, 40px);
+}
+
+.hero__rule {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line-strong) 80%, transparent);
+}
+
+.hero__eyebrow {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  color: var(--muted);
+}
+
+.hero__eyebrow::before {
+  width: 22px;
+  background: var(--line-strong);
+}
+
+.hero__folio {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hero__folio span {
+  opacity: 0.55;
+}
+
+.hero__head {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px clamp(16px, 2.4vw, 26px);
+  margin-top: 20px;
+}
+
+.hero__word {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(38px, 4.6vw, 54px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  margin-top: 0;
+}
+
+.hero__dot {
+  color: var(--lilac-ink);
+  font-style: normal;
+}
+
+.hero__kicker {
+  padding-left: clamp(14px, 1.8vw, 22px);
+  border-left: 1px solid var(--line-strong);
+  font-size: 12px;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+
+.hero__body {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  margin-top: 16px;
+}
+
+.hero__lede {
+  margin-top: 0;
+  max-width: 32em;
+  font-size: clamp(14px, 1.2vw, 15.5px);
+  line-height: 1.72;
+  color: var(--ink-2);
+}
+
+.hero__meta {
+  gap: 8px;
+  margin-top: 0;
+  font-size: 11.5px;
+}
+
+.hero__meta span {
+  padding: 6px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 20px -18px rgba(74, 57, 50, 0.6);
+  color: var(--ink-2);
+  letter-spacing: 0.01em;
+}
+
+.hero__meta span + span::before {
+  display: none;
+}
+
+/* ── 마키 띠 ───────────────────────────────────────────── */
+.marquee {
+  border-top: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.marquee__item {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--ink-2);
+  padding-block: 13px;
+}
+
+.marquee__dot {
+  color: var(--lilac-ink);
+  font-size: 9px;
+}
+
+/* ── 섹션 머리 ─────────────────────────────────────────── */
+.section-head {
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  padding-bottom: 15px;
+  margin-bottom: 24px;
+}
+
+.section-head h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(22px, 2.4vw, 29px);
+  letter-spacing: -0.026em;
+  margin-top: 4px;
+}
+
+.section-label,
+.eyebrow {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--lilac-ink);
+}
+
+.eyebrow::before {
+  display: none;
+}
+
+.text-link {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  border-bottom: 1px solid color-mix(in srgb, var(--lilac) 60%, transparent);
+  padding-bottom: 2px;
+}
+
+.text-link:hover {
+  color: var(--lilac-ink);
+  border-color: var(--lilac-ink);
+}
+
+/* ── 버튼 · 칩 ─────────────────────────────────────────── */
+.btn {
+  border-color: rgba(42, 37, 33, 0.08);
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 24px -22px rgba(74, 57, 50, 0.7);
+  font-size: 13.5px;
+}
+
+.btn:hover {
+  border-color: rgba(42, 37, 33, 0.16);
+  background: #fff;
+}
+
+.btn--primary,
+.btn--play {
+  background: linear-gradient(180deg, #3b342d 0%, var(--ink) 100%);
+  border-color: transparent;
+  color: #fbf6ef;
+}
+
+.btn--primary:hover,
+.btn--play:hover {
+  background: #3b342d;
+}
+
+.filter-chip {
+  border-color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  font-size: 12.5px;
+}
+
+.filter-chip:hover {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+}
+
+.filter-chip[aria-current='true'],
+.filter-chip.is-active {
+  background: var(--ink);
+  border-color: transparent;
+  color: #fbf6ef;
+}
+
+.chip {
+  border-color: rgba(42, 37, 33, 0.07);
+  background: rgba(255, 255, 255, 0.6);
+  font-size: 11.5px;
+}
+
+.badge-new {
+  background: var(--lilac-soft);
+  color: var(--lilac-ink);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* ── 기록 카드: 유리 ───────────────────────────────────── */
+.log {
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(168deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.62) 100%);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(20px) saturate(1.2);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+}
+
+.log:hover {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.92);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
+
+.log__no {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.log__thumb {
+  border-radius: 16px;
+  border-color: rgba(255, 255, 255, 0.75);
+}
+
+.log__date::before {
+  color: var(--line-strong);
+}
+
+.log__title {
+  font-size: 19.5px;
+  letter-spacing: -0.02em;
+}
+
+.log__desc {
+  color: var(--muted);
+}
+
+.log__badge {
+  background: var(--lilac-soft);
+  color: var(--lilac-ink);
+}
+
+.log__more {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.log:hover .log__more {
+  color: var(--lilac-ink);
+  border-color: var(--lilac-ink);
+}
+
+/* ── 글 카드 · 카테고리 · 게임 티저 ────────────────────── */
+.post-card,
+.cat-card,
+.game-teaser {
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(168deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.6) 100%);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+}
+
+.post-card:hover,
+.cat-card:hover,
+.game-teaser:hover {
+  border-color: #fff;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
+
+.post-card__media {
+  border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.cat-card__emoji {
+  border-radius: 14px;
+}
+
+/* ── 글 페이지 ─────────────────────────────────────────── */
+.post-header__no {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.post-header__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(28px, 4.3vw, 44px);
+  line-height: 1.22;
+  letter-spacing: -0.032em;
+}
+
+.post-header__desc {
+  color: var(--ink-2);
+}
+
+.post-cover {
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.post-cover figcaption {
+  border-top-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.reading-progress span {
+  background: linear-gradient(90deg, var(--lilac), var(--clay));
+}
+
+.toc {
+  border-left-color: color-mix(in srgb, var(--line) 80%, transparent);
+}
+
+.toc li a:hover {
+  color: var(--lilac-ink);
+  border-left-color: var(--lilac);
+}
+
+/* ── 본문 ──────────────────────────────────────────────── */
+.prose {
+  color: #3a342e;
+  font-size: 16.5px;
+  line-height: 1.86;
+}
+
+.prose p {
+  color: #3a342e;
+}
+
+.prose h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.026em;
+}
+
+.prose h2::before {
+  width: 22px;
+  background: var(--lilac);
+}
+
+.prose h3 {
+  font-family: var(--font-display);
+}
+
+.prose blockquote {
+  border-left: 2px solid var(--lilac);
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 0 14px 14px 0;
+  padding: 14px 18px;
+}
+
+.prose a {
+  text-decoration-color: color-mix(in srgb, var(--lilac) 80%, transparent);
+}
+
+.prose code {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 6px;
+}
+
+.prose pre {
+  border: 1px solid var(--glass-line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+}
+
+.prose img,
+.prose figure img {
+  border-radius: 18px;
+  border: 1px solid var(--glass-line);
+}
+
+.prose table {
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+/* ── 푸터 ──────────────────────────────────────────────── */
+.site-footer {
+  border-top: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  background: rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.site-footer__title {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.author-strip {
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.8) 0%, var(--lilac-soft) 140%);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.author-strip__label {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 16px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--lilac-ink);
+}
+
+/* ── 모바일 보정 ───────────────────────────────────────── */
+@media (max-width: 760px) {
+  .site-header {
+    background: rgba(251, 246, 239, 0.86);
+  }
+
+  .brand__name {
+    font-size: 22px;
+  }
+
+  .log {
+    border-radius: 20px;
+    padding: 13px;
+    background: linear-gradient(168deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.72) 100%);
+  }
+
+  .hero__meta span {
+    padding: 5px 11px;
+    font-size: 11px;
+  }
+
+  .hero__word {
+    font-size: clamp(34px, 9vw, 42px);
+  }
+
+  .hero {
+    padding-block: 24px 28px;
+  }
+
+  .hero__body {
+    margin-top: 14px;
+  }
+
+  .filter-chip {
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+}
+
+.brand__dot {
+  font-style: normal;
+  color: var(--lilac-ink);
+}
+
+/* ── v2 다듬기: 히어로 크롬 시세 + 글 제목 무게 ───────────── */
+.hero__word {
+  background: linear-gradient(100deg, #2a2521 30%, #4a3a54 76%, #6e5590 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero__dot {
+  -webkit-text-fill-color: var(--lilac-ink);
+  color: var(--lilac-ink);
+}
+
+.post-header {
+  padding-top: clamp(26px, 3.6vw, 44px);
+}
+
+.post-header::before {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 1px;
+  margin-bottom: 18px;
+  background: color-mix(in srgb, var(--lilac) 70%, transparent);
+}
+
+.post-header__title {
+  font-weight: 700;
+  font-size: clamp(26px, 3.9vw, 40px);
+  line-height: 1.3;
+  letter-spacing: -0.028em;
+}
+
+.prose h2 {
+  font-weight: 700;
+}
+
+/* 인쇄물처럼: 본문 첫 문단은 조금 크게 */
+.prose > p:first-child {
+  font-size: 17.5px;
+  line-height: 1.8;
+  color: var(--ink);
+}
+
+/* 글 제목은 한 단계 가볍게 — 종이 위 활자 느낌 */
+.post-header__title {
+  font-weight: 600;
+  letter-spacing: -0.024em;
+}
+
+.post-header__title {
+  font-size: clamp(25px, 3.3vw, 36px);
+  line-height: 1.34;
+}
+
+/* 큰 글 제목만 산세리프로 — 종이 위에서 숨 쉬도록 */
+.post-header__title {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.post-header__title {
+  font-weight: 600;
+}
+
+/* 코드블록: 크림 종이 위 잉크 */
+.prose pre {
+  background: #f8f1e4 !important;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.prose pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #2a2521;
 }

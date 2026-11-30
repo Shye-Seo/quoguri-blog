@@ -193,6 +193,9 @@ else {
     ['review-verdict', '리뷰 블록 렌더러'],
     ['coupang-notice', '쿠팡 공시 배너'],
     ['site.json', '사이트 설정 파일 경로'],
+    ['PBKDF2', '간편 로그인 PBKDF2 암호화'],
+    ['AES-GCM', '간편 로그인 AES-GCM 암호화'],
+    ['간편 비밀번호', '간편 비밀번호 화면'],
   ]) {
     if (!js.includes(needle)) problems.push(`${path.relative(DIST, adminBundle)} — ${label} 없음`);
   }
