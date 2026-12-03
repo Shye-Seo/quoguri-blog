@@ -9,7 +9,7 @@
 | --- | --- |
 | 프레임워크 | Astro 7 (정적 출력) + MDX |
 | 스타일 | 에디토리얼 미니멀 — 따뜻한 오프화이트(`#FAF8F3`) + 1px 라인 카드 + 라일락·버터·세이지 포인트 |
-| 폰트 | 제목·워드마크 `Paperlogy`(CDN), 본문 `Pretendard`(가변 다이내믹 서브셋) |
+| 폰트 | 제목·워드마크 `Paperlogy`(CDN), 본문 `Pretendard`(가변 다이내믹 서브셋), 게임 화면 `Galmuri11`(OFL, 한글 11,172자 전체판 `/fonts/Galmuri11.woff2`) |
 | 메뉴 | `blog · lab · game · about` — lab은 전체 기록 필터, game은 게임 전시관 |
 | 검색 | 헤더에서 가로로 펼쳐지는 인라인 검색 → `/search/?q=…` |
 | 게임 | `/game/quoguri-snack-shop/`(간식 가게 타이쿤) · `/game/tangerine-rush/`(60초 아케이드) · 로그인 없이 플레이 |
@@ -406,9 +406,10 @@ src/scripts/game-kit.js      두 게임이 함께 쓰는 그림·소리 도구�
 src/scripts/game-art.js      픽셀 아트 배경·스프라이트를 불러와 그리는 도구
 src/styles/game.css          게임 화면 스타일 (픽셀 HUD·도트 글꼴 Galmuri11)
 public/game-assets/          게임 배경(jpg)·캐릭터 스프라이트(png)
-public/game-assets/items/    게임 소품·아이템 스프라이트(png) — 재료 6종, 귤·황금귤·썩은 귤·폭탄·자석·스피드·별·하트, 접시·빵·바구니
+public/game-assets/items/    게임 소품·아이템 스프라이트(png) — 재료 6종, 귤·황금귤·썩은 귤·폭탄·자석·스피드·별·하트, 접시·빵·바구니, 썩은 귤 대왕·공책·연필·귤 껍질·펼친 책
 scripts/build-game-assets.py 게임 아트 가공 스크립트
 scripts/build-game-items.py  소품·아이템 시트를 잘라 투명 PNG로 만드는 스크립트
+scripts/build-game-sprites.py 낱장으로 뽑은 소품(대왕·접시·공책·연필·껍질·책)을 투명 PNG로 만드는 스크립트
 scripts/shoot-games.py       두 게임 화면을 플레이라이트로 찍는 스크립트
 src/scripts/games/hq-art.js  공통 쿼구리 스프라이트(hq)를 불러와 그리는 도구
 scripts/shoot-play.py        홈·글 목록·허브·새 게임 3종 화면과 콘솔 오류를 함께 검사
@@ -434,6 +435,7 @@ python3 scripts/build-game-assets.py   # game-asset-src/ 원본 → public/game-
 
 ```bash
 python3 scripts/build-game-items.py    # game-asset-src/items/ 시트 → public/game-assets/items/ 배포용
+python3 scripts/build-game-sprites.py  # game-asset-src/extras/ 낱장 원본 → public/game-assets/items/ 배포용
 python3 scripts/shoot-games.py         # dist/ 를 임시 서버로 띄워 browser/ 에 화면 2장 저장
 ```
 

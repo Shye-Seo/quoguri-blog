@@ -971,9 +971,10 @@
    도트 글꼴로 맞춥니다. (게임 안쪽 그림은 캔버스가 직접 그립니다)
    ========================================================== */
 
+/* Galmuri11 완전판(한글 11,172자) — 게임 화면 글자가 폴백 폰트로 섞이지 않게 합니다. */
 @font-face {
   font-family: 'Galmuri11';
-  src: url('/fonts/Galmuri11-game.woff2') format('woff2');
+  src: url('/fonts/Galmuri11.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -981,7 +982,7 @@
 
 @font-face {
   font-family: 'Galmuri11';
-  src: url('/fonts/Galmuri11-game-bold.woff2') format('woff2');
+  src: url('/fonts/Galmuri11-Bold.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;

@@ -46,6 +46,10 @@ const ART_PATHS = {
   tangerine: 'game-assets/items/item-tangerine.png',
   front: 'game-assets/new-games/snack/teacher-front.png',
   back: 'game-assets/new-games/snack/teacher-back.png',
+  note: 'game-assets/items/prop-note.png',
+  pencil: 'game-assets/items/prop-pencil.png',
+  peel: 'game-assets/items/prop-peel.png',
+  book: 'game-assets/items/prop-book.png',
 };
 
 const TEACHER = { x: 318, feet: 452, h: 208 };
@@ -647,10 +651,18 @@ function initSnack(canvas) {
     }
     ctx.restore();
 
-    // 열공 노트 (왼쪽) — 픽셀 블록
-    ctx.save();
+    // 열공 노트 (왼쪽) — 도트 스프라이트
     const noteX = 60;
-    const noteY = DESK_TOP + 28;
+    const noteY = DESK_TOP + 14;
+    if (art.note) {
+      const nh = 98;
+      const nw = (nh * art.note.width) / art.note.height;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(art.note, noteX, noteY, nw, nh);
+      ctx.restore();
+    } else {
+    ctx.save();
     ctx.fillStyle = 'rgba(30, 18, 12, 0.3)';
     ctx.fillRect(noteX + 6, noteY + 8, 156, 96);
     ctx.fillStyle = '#8A6A44';
@@ -672,11 +684,20 @@ function initSnack(canvas) {
       ctx.fillRect(noteX + 4, noteY + 10 + i * 16, 5, 7);
     }
     ctx.restore();
+    }
 
-    // 연필 — 픽셀 블록
-    ctx.save();
+    // 연필 — 도트 스프라이트
     const penX = 246;
-    const penY = DESK_TOP + 78;
+    const penY = DESK_TOP + 58;
+    if (art.pencil) {
+      const ph = 58;
+      const pw = (ph * art.pencil.width) / art.pencil.height;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(art.pencil, penX, penY, pw, ph);
+      ctx.restore();
+    } else {
+    ctx.save();
     ctx.fillStyle = 'rgba(30, 18, 12, 0.28)';
     ctx.fillRect(penX + 4, penY + 6, 96, 14);
     ctx.fillStyle = '#F2C14E';
@@ -690,21 +711,29 @@ function initSnack(canvas) {
     ctx.fillStyle = '#F0869A';
     ctx.fillRect(penX - 10, penY, 10, 14);
     ctx.restore();
+    }
 
-    // 귤 껍질 더미
+    // 귤 껍질 더미 — 도트 스프라이트
     state.peels.forEach((peel, index) => {
       ctx.save();
       ctx.translate(peel.x + Math.sin(state.t * 2 + index) * 0.6, peel.y);
       ctx.rotate(peel.r);
-      ctx.fillStyle = 'rgba(30, 18, 12, 0.22)';
-      ctx.fillRect(-12, 2, 24, 4);
-      ctx.fillStyle = index % 2 ? '#F8B45E' : '#F29A42';
-      ctx.fillRect(-13, -4, 26, 5);
-      ctx.fillRect(-10, -7, 20, 3);
-      ctx.fillStyle = '#FFF3D8';
-      ctx.fillRect(-9, -7, 12, 2);
-      ctx.fillStyle = 'rgba(214, 140, 60, 0.8)';
-      ctx.fillRect(-13, -1, 26, 2);
+      if (art.peel) {
+        const sh = 26;
+        const sw = (sh * art.peel.width) / art.peel.height;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(art.peel, -sw / 2, -sh / 2, sw, sh);
+      } else {
+        ctx.fillStyle = 'rgba(30, 18, 12, 0.22)';
+        ctx.fillRect(-12, 2, 24, 4);
+        ctx.fillStyle = index % 2 ? '#F8B45E' : '#F29A42';
+        ctx.fillRect(-13, -4, 26, 5);
+        ctx.fillRect(-10, -7, 20, 3);
+        ctx.fillStyle = '#FFF3D8';
+        ctx.fillRect(-9, -7, 12, 2);
+        ctx.fillStyle = 'rgba(214, 140, 60, 0.8)';
+        ctx.fillRect(-13, -1, 26, 2);
+      }
       ctx.restore();
     });
 
@@ -748,11 +777,14 @@ function initSnack(canvas) {
     }
 
     // 남은 개수 — 픽셀 배지
-    ctx.fillStyle = 'rgba(255, 252, 245, 0.96)';
-    ctx.fillRect(-26, 58, 52, 26);
-    ctx.fillStyle = 'rgba(94, 58, 32, 0.9)';
-    ctx.fillRect(-26, 58, 52, 3);
-    ctx.fillRect(-26, 81, 52, 3);
+    pixelPanel(ctx, -28, 56, 56, 30, {
+      fill: 'rgba(255, 250, 238, 0.96)',
+      line: '#5E3A20',
+      inner: 'rgba(255, 255, 255, 0.6)',
+      drop: 3,
+      radius: 7,
+      border: 2,
+    });
     pixelText(ctx, `${count}개`, 0, 78, { size: 16, color: '#5E3A20', align: 'center' });
     ctx.restore();
   };
@@ -802,7 +834,16 @@ function initSnack(canvas) {
   const drawBookInPaws = (g, x, feet, s, t) => {
     g.save();
     g.translate(Math.round(x), Math.round(feet - 96 * s + Math.sin(t * 1.4) * 1.2));
-    // 펼친 책 — 픽셀 블록
+    if (art.book) {
+      // 펼친 교과서 — 도트 스프라이트
+      const bh = 62 * s;
+      const bw = (bh * art.book.width) / art.book.height;
+      g.imageSmoothingEnabled = false;
+      g.drawImage(art.book, -bw / 2, -bh * 0.52, bw, bh);
+      g.restore();
+      return;
+    }
+    // 펼친 책 — 스프라이트를 못 불러왔을 때의 픽셀 블록
     g.fillStyle = 'rgba(40, 24, 14, 0.25)';
     g.fillRect(Math.round(-50 * s), Math.round(6 * s), Math.round(104 * s), Math.round(24 * s));
     g.fillStyle = '#FFFCF3';

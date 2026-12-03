@@ -50,6 +50,10 @@ export const ITEMS = {
   plate: 'game-assets/items/prop-plate.png',
   cake: 'game-assets/items/prop-cake.png',
   basket: 'game-assets/items/prop-basket.png',
+  boss: 'game-assets/items/boss-rotten-king.png',
+  note: 'game-assets/items/prop-note.png',
+  pencil: 'game-assets/items/prop-pencil.png',
+  peel: 'game-assets/items/prop-peel.png',
 };
 
 /** 글자 없는 도트 폰트 — game.css에서 불러옵니다. */

@@ -595,15 +595,25 @@ export async function mountOutingGame(root) {
       pixelRect(ctx, spot.rect.x, spot.rect.y, spot.rect.w, spot.rect.h, 6);
       ctx.stroke();
       ctx.restore();
-      // 이름표
-      const label = searched ? `${spot.label} ✓` : spot.label;
+      // 이름표 — 찾은 자리에는 픽셀 체크(✓는 Galmuri에 없어 직접 긋습니다)
+      const label = spot.label;
       ctx.save();
       ctx.font = `700 15px "Galmuri11", "Paperlogy", system-ui, sans-serif`;
-      const width = ctx.measureText(label).width + 26;
+      const width = ctx.measureText(label).width + 26 + (searched ? 18 : 0);
       const lx = clamp(spot.rect.x + spot.rect.w / 2 - width / 2, 8, W - width - 8);
       const ly = spot.rect.y - 30;
       pixelPanel(ctx, lx, ly, width, 28, { fill: 'rgba(255, 252, 242, 0.96)', line: PAL.cocoa, radius: 6, border: 2.5, drop: 2 });
-      pixelText(ctx, label, lx + width / 2, ly + 19, { size: 15, color: PAL.ink, align: 'center' });
+      pixelText(ctx, label, lx + (searched ? width - 20 : width) / 2, ly + 19, { size: 15, color: PAL.ink, align: 'center' });
+      if (searched) {
+        ctx.strokeStyle = PAL.mintLine;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(lx + width - 16, ly + 14);
+        ctx.lineTo(lx + width - 12, ly + 19);
+        ctx.lineTo(lx + width - 5, ly + 8);
+        ctx.stroke();
+      }
       ctx.restore();
       break;
     }
@@ -704,7 +714,7 @@ export async function mountOutingGame(root) {
       } else {
         drawSprite(ctx, art[item.key], slot.x + slot.w / 2, slot.y + slot.h / 2, 38, {
           anchor: 'center',
-          alpha: 0.16,
+          alpha: 0.45,
         });
       }
     });

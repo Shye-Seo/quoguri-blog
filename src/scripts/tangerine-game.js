@@ -630,7 +630,7 @@ function initRush(canvas) {
     // 보스 등장 예고
     if (!state.bossSpawned && !state.bossWarned && state.elapsed >= 43.2) {
       state.bossWarned = true;
-      setBanner('썩은 귤 대왕이 온다!', '황금별을 받아 물리쳐요', '#7E8A46', 2.2);
+      setBanner('썩은 귤 대왕이 온다!', '황금별을 받아 물리쳐요', '#4F5A28', 2.2);
       announce('곧 썩은 귤 대왕이 내려와요. 황금별을 받아 물리치세요.');
       sound.hurt();
     }
@@ -810,9 +810,9 @@ function initRush(canvas) {
   const art = { orchardBg: null, quokka: null };
   loadArt(['orchardBg', 'quokka']).then((loaded) => Object.assign(art, loaded));
 
-  // 귤·황금귤·썩은 귤·폭탄·자석·별·하트·바구니 픽셀 스프라이트
+  // 귤·황금귤·썩은 귤·폭탄·자석·별·하트·바구니·썩은 귤 대왕 픽셀 스프라이트
   const items = {};
-  loadItems(['item-tangerine', 'golden', 'rotten', 'bomb', 'magnet', 'speed', 'star', 'heart', 'basket']).then(
+  loadItems(['item-tangerine', 'golden', 'rotten', 'bomb', 'magnet', 'speed', 'star', 'heart', 'basket', 'boss']).then(
     (loaded) => Object.assign(items, loaded)
   );
 
@@ -1166,8 +1166,10 @@ function initRush(canvas) {
     const x = boss.x;
     const y = boss.y;
     const r = 86;
+    const sprite = items.boss;
+    const spriteH = 250;
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(x, y + (sprite ? Math.sin(boss.t * 1.9) * 7 : 0));
     ctx.rotate(Math.sin(boss.t * 1.2) * 0.035);
 
     // 그림자와 빛무리
@@ -1179,6 +1181,14 @@ function initRush(canvas) {
     ctx.arc(0, 0, r * 1.8, 0, TAU);
     ctx.fill();
 
+    if (sprite) {
+      // 16비트 도트 스프라이트 — 배경과 같은 화풍으로 그린 썩은 귤 대왕
+      ctx.save();
+      if (boss.hurtT > 0) ctx.filter = 'brightness(1.45) saturate(0.6)';
+      drawItemSprite(ctx, sprite, 0, 0, spriteH, { anchor: 'center' });
+      ctx.restore();
+    } else {
+    // 스프라이트를 못 불러왔을 때의 예전 도형 그림입니다.
     // 팔
     ctx.strokeStyle = '#93A05A';
     ctx.lineWidth = 15;
@@ -1295,6 +1305,7 @@ function initRush(canvas) {
       ctx.lineTo(tx, 33);
       ctx.closePath();
       ctx.fill();
+    }
     }
 
     // 파리 두 마리

@@ -893,7 +893,19 @@ function initPotion(canvas) {
       pixelText(ctx, item.short, 94, rowY + 3, { size: 15, color: '#5B4236' });
       pixelText(ctx, item.kind === 'potion' ? '물약' : '가루', 94, rowY + 21, { size: 12, color: 'rgba(91, 66, 54, 0.66)' });
 
-      if (done) pixelText(ctx, '✓', w - 30, rowY + 12, { size: 18, color: '#4E8C64' });
+      if (done) {
+        // 픽셀 체크 — Galmuri에 ✓ 글자가 없어 직접 긋습니다
+        ctx.save();
+        ctx.strokeStyle = '#4E8C64';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(w - 38, rowY + 10);
+        ctx.lineTo(w - 32, rowY + 16);
+        ctx.lineTo(w - 22, rowY);
+        ctx.stroke();
+        ctx.restore();
+      }
     });
 
     pixelText(ctx, '순서가 달라도 실패예요', w / 2, h - 26, { size: 12, color: 'rgba(107, 79, 69, 0.7)', align: 'center' });
