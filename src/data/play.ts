@@ -65,7 +65,7 @@ export const playGames: PlayGame[] = [
     thumbPath: 'game-assets/orchard-bg-thumb.jpg',
     emoji: '🍊',
     title: '쿼구리 귤 받기',
-    summary: '60초 동안 귤을 받고, 뛰고, 대시하며 썩은 귤 대왕까지 물리치는 아케이드.',
+    summary: '60초 동안 귤을 받고, 뛰고, 대시하며 꼬마 악마 귤 대왕까지 물리치는 아케이드.',
     tag: '아케이드 · 보스전',
     accent: '#E0A75E',
     isNew: false,

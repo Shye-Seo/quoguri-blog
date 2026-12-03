@@ -6,7 +6,7 @@
  *  · 이동 · 점프 · 대시 — 떨어지는 귤을 앞에서 받고, 굴러오는 폭탄은 뛰어넘어요
  *  · 스페셜: 황금귤(피버) · 자석 · 스피드업 · 하트
  *  · 방해: 폭탄 · 썩은 귤 · 돌풍 · 굴러오는 폭탄
- *  · 18초·36초 귤 러시, 46초부터 '썩은 귤 대왕' 보스
+ *  · 18초·36초 귤 러시, 46초부터 '꼬마 악마 귤 대왕' 보스
  *  · Web Audio 효과음·음악, 최고 점수는 이 브라우저에만 저장
  */
 import {
@@ -465,7 +465,7 @@ function initRush(canvas) {
     particles.confetti(boss.x, boss.y, 60);
     particles.burst(boss.x, boss.y, { count: 26, colors: ['#F89A4B', C.gold, C.white], speed: 420, size: 6, gravity: 320 });
     floaters.add('보스 격파! +600', W / 2, 210, { color: '#C08A3E', size: 36, life: 2 });
-    setBanner('썩은 귤 대왕 격파!', '+600 보너스', '#C08A3E', 2.2);
+    setBanner('꼬마 악마 귤 대왕 격파!', '+600 보너스', '#C08A3E', 2.2);
     sound.fever();
     announce('보스를 물리쳤어요! 600점 보너스.');
     for (let i = 0; i < 10; i += 1) {
@@ -630,8 +630,8 @@ function initRush(canvas) {
     // 보스 등장 예고
     if (!state.bossSpawned && !state.bossWarned && state.elapsed >= 43.2) {
       state.bossWarned = true;
-      setBanner('썩은 귤 대왕이 온다!', '황금별을 받아 물리쳐요', '#4F5A28', 2.2);
-      announce('곧 썩은 귤 대왕이 내려와요. 황금별을 받아 물리치세요.');
+      setBanner('꼬마 악마 귤 대왕이 온다!', '황금별을 받아 물리쳐요', '#8E3B5A', 2.2);
+      announce('곧 꼬마 악마 귤 대왕이 내려와요. 황금별을 받아 물리치세요.');
       sound.hurt();
     }
 
@@ -650,7 +650,7 @@ function initRush(canvas) {
         expr: 'angry',
       };
       state.shake = 0.8;
-      announce('썩은 귤 대왕 등장! 황금별을 받아 대왕을 물리치세요.');
+      announce('꼬마 악마 귤 대왕 등장! 황금별을 받아 대왕을 물리치세요.');
     }
 
     if (state.boss) {
@@ -810,7 +810,7 @@ function initRush(canvas) {
   const art = { orchardBg: null, quokka: null };
   loadArt(['orchardBg', 'quokka']).then((loaded) => Object.assign(art, loaded));
 
-  // 귤·황금귤·썩은 귤·폭탄·자석·별·하트·바구니·썩은 귤 대왕 픽셀 스프라이트
+  // 귤·황금귤·썩은 귤·폭탄·자석·별·하트·바구니·꼬마 악마 귤 대왕 픽셀 스프라이트
   const items = {};
   loadItems(['item-tangerine', 'golden', 'rotten', 'bomb', 'magnet', 'speed', 'star', 'heart', 'basket', 'boss']).then(
     (loaded) => Object.assign(items, loaded)
@@ -1172,17 +1172,18 @@ function initRush(canvas) {
     ctx.translate(x, y + (sprite ? Math.sin(boss.t * 1.9) * 7 : 0));
     ctx.rotate(Math.sin(boss.t * 1.2) * 0.035);
 
-    // 그림자와 빛무리
+    // 그림자와 빛무리 — 꼬마 악마 귤 대왕의 살구빛 몸과 자주 뿔에 맞춘 따뜻한 톤
     const glow = ctx.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 1.8);
-    glow.addColorStop(0, 'rgba(132, 146, 76, 0.3)');
-    glow.addColorStop(1, 'rgba(132, 146, 76, 0)');
+    glow.addColorStop(0, 'rgba(244, 164, 116, 0.38)');
+    glow.addColorStop(0.55, 'rgba(190, 96, 124, 0.24)');
+    glow.addColorStop(1, 'rgba(190, 96, 124, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(0, 0, r * 1.8, 0, TAU);
     ctx.fill();
 
     if (sprite) {
-      // 16비트 도트 스프라이트 — 배경과 같은 화풍으로 그린 썩은 귤 대왕
+      // 16비트 도트 스프라이트 — 배경과 같은 화풍으로 그린 꼬마 악마 귤 대왕
       ctx.save();
       if (boss.hurtT > 0) ctx.filter = 'brightness(1.45) saturate(0.6)';
       drawItemSprite(ctx, sprite, 0, 0, spriteH, { anchor: 'center' });
@@ -1341,7 +1342,7 @@ function initRush(canvas) {
       radius: 10,
       border: 3,
     });
-    pixelText(ctx, '썩은 귤 대왕', barX - 2, barY - 10, { size: 12, color: '#4E5A2C' });
+    pixelText(ctx, '꼬마 악마 귤 대왕', barX - 2, barY - 10, { size: 12, color: '#8A3A56' });
     pixelText(ctx, `황금별 ${boss.hp}`, barX + barW + 2, barY - 10, {
       size: 11,
       color: '#7A6A34',
