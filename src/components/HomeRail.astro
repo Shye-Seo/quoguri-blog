@@ -1,0 +1,64 @@
+---
+/**
+ * 홈 오른쪽 기둥
+ *
+ * 인기 포스팅 TOP 5 · 태그 · 새 글 구독(RSS) 세 블록.
+ * 조회수 연동 전이라 '인기' 순서는 운영자가 직접 정한 목록입니다.
+ */
+import type { Post } from '../lib/posts';
+import { withBase } from '../lib/site';
+
+interface Props {
+  popular: Post[];
+  tags: { tag: string; count: number }[];
+}
+
+const { popular, tags } = Astro.props;
+---
+
+<aside class="mag-rail" aria-label="인기 포스팅과 태그">
+  <section class="mag-rail__block">
+    <h2 class="mag-rail__title">인기 포스팅 <span>TOP 5</span></h2>
+    <ol class="mag-rank">
+      {
+        popular.map((post, index) => (
+          <li>
+            <a href={withBase(`/posts/${post.id}/`)}>
+              <b aria-hidden="true">{index + 1}</b>
+              <span>{post.data.title}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="mag-rail__note">조회수를 붙이기 전까지는, 다시 읽히는 순서로 직접 골랐어요.</p>
+  </section>
+
+  <section class="mag-rail__block">
+    <h2 class="mag-rail__title">태그</h2>
+    <div class="mag-tags">
+      {
+        tags.map((item) => (
+          <a href={withBase(`/lab/?tag=${encodeURIComponent(item.tag)}`)}>
+            {item.tag}
+            <b>{item.count}</b>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="mag-rail__block">
+    <div class="mag-sub">
+      <h2 class="mag-sub__title">새 글, RSS로 받기</h2>
+      <p>새 글 올라올 때 바로 받아 볼 수 있어요. 일주일에 한두 번이면 충분해요.</p>
+      <a class="mag-sub__btn" href={withBase('/rss.xml')}>
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" stroke-linecap="round" />
+          <circle cx="5" cy="19" r="1.6" fill="currentColor" stroke="none" />
+        </svg>
+        RSS 구독
+      </a>
+    </div>
+  </section>
+</aside>

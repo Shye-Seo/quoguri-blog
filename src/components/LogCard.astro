@@ -2,7 +2,7 @@
 /**
  * 기록 리스트 카드 (가로형)
  *
- * LOG-008 | 썸네일 | 카테고리 · 날짜 / 제목 / 한 줄 요약 | 글 읽기 →
+ * NO. 008 | 썸네일 | 카테고리 · 날짜 / 제목 / 한 줄 요약 | 글 읽기 →
  * 카테고리·태그 필터가 data-cat / data-tags 를 읽어 보여 줄 카드를 고릅니다.
  */
 import type { Post } from '../lib/posts';
@@ -12,7 +12,7 @@ import CoverTile from './CoverTile.astro';
 
 interface Props {
   post: Post;
-  /** LOG-001 형식의 순번 */
+  /** NO. 001 형식의 순번 */
   logNo: string;
   eager?: boolean;
   /** 제일 최근 글에 NEW 배지 */
@@ -32,7 +32,7 @@ const href = withBase(`/posts/${post.id}/`);
   data-cat={post.data.category}
   data-tags={post.data.tags.join('|')}
 >
-  <span class="log__no">LOG-{logNo}</span>
+  <span class="log__no">NO. {logNo}</span>
   <span class="log__thumb">
     {
       post.data.cover ? (

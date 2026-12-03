@@ -48,11 +48,27 @@ const sourceFiles = walk(SOURCE, (file) => /\.(ts|js|astro|css|json|md|mdx)$/.te
 
 const HOST_ONLY = /shye-seo\.github\.io/gi;
 
+/*
+ * 사이트에 공개하기로 정한 연락 메일(/admin/ 사이트 설정 → contactEmail)은
+ * 독자에게 보여 주려고 직접 넣은 값이므로 개인정보 노출로 보지 않습니다.
+ * 다른 주소가 섞여 들어오면 그대로 문제로 잡힙니다.
+ */
+const siteFile = path.resolve(import.meta.dirname, '../src/content/pages/site.json');
+let contactEmail = '';
+try {
+  contactEmail = (JSON.parse(readFileSync(siteFile, 'utf8')).contactEmail ?? '').trim();
+} catch {
+  contactEmail = '';
+}
+const PUBLIC_EMAIL = contactEmail ? new RegExp(contactEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
+
 for (const file of [...textFiles, ...sourceFiles]) {
   const isDist = file.startsWith(DIST);
   let text = readFileSync(file, 'utf8');
   // 배포 도메인은 호스팅이 정한 주소라 지울 수 없습니다. 그 부분만 잠시 가립니다.
   if (isDist) text = text.replace(HOST_ONLY, '<hosт>');
+  // 공개 연락 메일도 마찬가지로 잠시 가립니다.
+  if (PUBLIC_EMAIL) text = text.replace(PUBLIC_EMAIL, '<contact-email>');
   for (const [pattern, label] of PERSONAL) {
     const match = pattern.exec(text);
     if (match) {
@@ -231,8 +247,8 @@ if (!existsSync(gameRoot)) {
       continue;
     }
     const html = readFileSync(file, 'utf8');
-    if (!/data-arcade-canvas|data-pet-device/.test(html)) {
-      problems.push(`game/${slug}/index.html — 게임 화면 마커(data-arcade-canvas·data-pet-device) 없음`);
+    if (!/data-game-canvas/.test(html)) {
+      problems.push(`game/${slug}/index.html — 게임 화면 마커(data-game-canvas) 없음`);
     }
     if (!/_astro\/[^"']+\.js/.test(html)) problems.push(`game/${slug}/index.html — 게임 스크립트 번들 없음`);
     if (gameIndexHtml && !gameIndexHtml.includes(`/game/${slug}/`)) {
@@ -257,7 +273,9 @@ for (const file of pages) {
 
 /* ── 결과 ─────────────────────────────────────────────── */
 notes.push(`페이지 ${pages.length}개, dist 파일 ${textFiles.length}개 검사`);
-notes.push(`개인정보 패턴 ${PERSONAL.length}종 검사 (배포 도메인 shye-seo.github.io는 호스팅 주소라 예외)`);
+notes.push(
+  `개인정보 패턴 ${PERSONAL.length}종 검사 (배포 도메인 shye-seo.github.io는 호스팅 주소, 사이트 설정의 공개 연락 메일은 예외)`,
+);
 
 console.log(notes.map((note) => `· ${note}`).join('\n'));
 if (problems.length) {

@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
+import remarkGfm from 'remark-gfm';
 import sitemap from '@astrojs/sitemap';
 import { unified } from '@astrojs/markdown-remark';
 import { remarkReviewBlocks } from './src/lib/remark-review-blocks.js';
@@ -70,9 +71,11 @@ export default defineConfig({
   markdown: {
     // 글 본문의 루트 경로(/about/, /images/…)에 배포 base를 붙여 주는 파이프라인
     processor: unified({
-      gfm: true,
+      // GFM은 직접 붙입니다. 기본값(singleTilde)이면 '2.5~3.5%' 같은 범위 표기가
+      // 취소선으로 바뀌어 버리기 때문에, 물결표 두 개(~~)만 취소선으로 씁니다.
+      gfm: false,
       smartypants: true,
-      remarkPlugins: [[remarkReviewBlocks, { base }]],
+      remarkPlugins: [[remarkReviewBlocks, { base }], [remarkGfm, { singleTilde: false }]],
       // 표를 가로 스크롤 래퍼로 감싸 본문 폭에서 표가 잘리지 않게 합니다.
       rehypePlugins: [rehypeTableWrap, rehypeBasePaths(base)],
     }),

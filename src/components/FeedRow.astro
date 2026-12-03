@@ -1,0 +1,52 @@
+---
+/**
+ * 최신 포스팅 한 줄 카드 (가로형)
+ *
+ * 왼쪽에 카테고리·날짜·읽는 시간과 제목·요약, 오른쪽에 작은 썸네일.
+ * 사진이 없는 글은 카테고리 색 타일로 채웁니다.
+ */
+import type { Post } from '../lib/posts';
+import { categoryOf, readingMinutes } from '../lib/posts';
+import { asset, formatDateMD, withBase } from '../lib/site';
+import CoverTile from './CoverTile.astro';
+
+interface Props {
+  post: Post;
+  /** 목록 순번 (01, 02…) — 사진이 없을 때 커버에 표시됩니다. */
+  index?: string;
+}
+
+const { post, index } = Astro.props;
+const category = categoryOf(post);
+const href = withBase(`/posts/${post.id}/`);
+const minutes = readingMinutes(post);
+---
+
+<a class="mag-item" href={href} style={`--accent:${category.accent}`}>
+  <span class="mag-item__body">
+    <span class="mag-item__meta">
+      <span class="mag-item__chip">{category.short}</span>
+      <time datetime={post.data.pubDate.toISOString()}>{formatDateMD(post.data.pubDate)}</time>
+      <span aria-hidden="true">·</span>
+      <span>{minutes}분</span>
+    </span>
+    <h3 class="mag-item__title">{post.data.title}</h3>
+    <span class="mag-item__desc">{post.data.description}</span>
+  </span>
+  <span class="mag-item__thumb">
+    {
+      post.data.cover ? (
+        <img
+          src={asset(post.data.cover)}
+          alt=""
+          width="300"
+          height="188"
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <CoverTile category={category} index={index} variant="row" />
+      )
+    }
+  </span>
+</a>

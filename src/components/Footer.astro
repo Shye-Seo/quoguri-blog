@@ -20,7 +20,7 @@ const socials = [
           <span class="brand__name">{site.nameEn}</span>
         </a>
         <p>
-          직접 만들어 보고, 직접 써본 것만 기록하는 쿼카의 공간이에요. 리뷰와 일상, 그리고 직접 만든 웹 게임까지
+          직접 만들어 보고, 직접 써본 것만 남기는 쿼카의 공간이에요. 리뷰와 일상, 그리고 직접 만든 웹 게임까지
           한곳에 모아 둡니다.
         </p>
         <a class="footer-rss" href={withBase('/rss.xml')}>
@@ -35,7 +35,7 @@ const socials = [
       <div>
         <p class="site-footer__title">둘러보기</p>
         <div class="site-footer__links">
-          <a href={withBase('/lab/')}>전체 기록 (lab)</a>
+          <a href={withBase('/lab/')}>전체 포스팅 (lab)</a>
           <a href={withBase('/game/')}>게임 전시관</a>
           <a href={withBase('/categories/')}>카테고리</a>
           <a href={withBase('/search/')}>글 검색</a>
@@ -44,7 +44,7 @@ const socials = [
       </div>
 
       <div>
-        <p class="site-footer__title">기록</p>
+        <p class="site-footer__title">포스팅</p>
         <div class="site-footer__links">
           {
             categories.map((category) => (

@@ -6,3 +6,11 @@ dist/
 .env
 .env.*
 !.env.example
+
+# 게임 아트 원본(AI 생성 PNG) — scripts/build-game-assets.py 로 가공해 public/game-assets/ 에 넣습니다
+game-asset-src/
+
+# 작업 중 찍은 화면·미리보기 (커밋하지 않음)
+browser/
+preview-*.png
+tmp-inspect/

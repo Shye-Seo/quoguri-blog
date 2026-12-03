@@ -7,7 +7,7 @@ export async function GET() {
   const posts = await getPublishedPosts();
 
   return rss({
-    title: `${site.name} — ${site.tagline}`,
+    title: `${site.tagline} | ${site.name}`,
     description: site.description,
     site: absoluteUrl('/'),
     /** 브라우저에서 열었을 때 XML 대신 보여 줄 스타일시트 (public/rss.xsl) */

@@ -1,6 +1,6 @@
 ---
-title: '1인 개발자용 Vercel + Supabase 무료 배포 — 한도까지 계산한 실전 가이드'
-description: '무료로 풀스택 서비스를 올릴 때 실제 한도가 얼마인지, 언제 돈이 나가는지, RLS와 환경변수를 어떻게 다뤄야 하는지. Vercel Hobby와 Supabase Free로 배포하는 순서를 정리했어요.'
+title: 'Vercel과 Supabase 무료 배포, 한도와 비용 먼저 보기'
+description: '무료로 풀스택 서비스를 올릴 때 실제 한도가 얼마인지, 언제 돈이 나가는지 정리했어요. Supabase 무료 프로젝트가 먼저 멈추는 이유, Vercel Hobby의 상업적 사용 제한, RLS와 환경변수 설정 순서까지 다뤘어요.'
 pubDate: 2026-11-28
 category: tech
 tags: ['Vercel', 'Supabase', '무료배포', '풀스택', '사이드프로젝트', 'Next.js']

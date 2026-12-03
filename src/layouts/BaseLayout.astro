@@ -35,7 +35,7 @@ const {
   jsonLd,
 } = Astro.props;
 
-const pageTitle = title ? `${title} | ${site.name}` : `${site.name} — ${site.tagline}`;
+const pageTitle = title ? `${title} | ${site.name}` : `${site.tagline} | ${site.name}`;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = image.startsWith('http') ? image : absoluteUrl(image);
 const isDefaultImage = ogImage === absoluteUrl(site.ogImage);

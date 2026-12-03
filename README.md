@@ -12,7 +12,7 @@
 | 폰트 | 제목·워드마크 `Paperlogy`(CDN), 본문 `Pretendard`(가변 다이내믹 서브셋) |
 | 메뉴 | `blog · lab · game · about` — lab은 전체 기록 필터, game은 게임 전시관 |
 | 검색 | 헤더에서 가로로 펼쳐지는 인라인 검색 → `/search/?q=…` |
-| 게임 | `/game/quoguri-pet/`(다마고치 육성) · `/game/tangerine-rush/`(60초 아케이드) · 로그인 없이 플레이 |
+| 게임 | `/game/quoguri-snack-shop/`(간식 가게 타이쿤) · `/game/tangerine-rush/`(60초 아케이드) · 로그인 없이 플레이 |
 | 배포 | GitHub Actions → GitHub Pages (하루 1회 자동 재빌드 포함) |
 | 주소 | `.github/workflows/deploy.yml`의 `SITE_URL`·`BASE_PATH`로 결정 (도메인을 붙이면 그 주소가 기준이 됩니다) |
 | 관리자 | `/admin/` — 글쓰기 · 대표 사진 업로드 · 소개 페이지 편집을 브라우저에서 커밋 |
@@ -154,6 +154,19 @@ draft: false                 # true면 빌드에서 제외
 
 본문에 `/about/`, `/images/a.jpg` 같은 **루트 경로**를 쓰면, 배포 위치(하위 경로/도메인)에 맞춰 자동으로 변환됩니다.
 (`astro.config.mjs`의 `rehypeBasePaths` 플러그인이 처리해요.)
+
+### 발행 전 3중 검사
+
+글을 다 쓰고 나서 (또는 커밋하기 전에) 한 줄로 확인합니다.
+
+```bash
+npm run check:post            # 바뀐 글 검사 (없으면 전체)
+npm run check:post -- --all   # 전체 글
+```
+
+① 구조·디자인(깨진 마크다운·빈 리뷰 블록·이모지 라벨 등) ② SEO·GEO(필수 메타·내부 경로·길이) ③ 문체(AI식 대시 `—`, `-닷/-슴다`, 상투적 문장)를 봅니다.
+**P0만 실패(exit 1)로 처리**하고 P1·P2는 경고로만 보여 줍니다. 검사는 글을 고치지 않고, 위치(줄 번호)와 이유만 알려 줍니다.
+규칙 전체는 [`docs/blog-3check.md`](docs/blog-3check.md)에 있습니다.
 
 ---
 
@@ -376,15 +389,58 @@ env:
 
 ## 9. 게임 전시관 (`/game/`)
 
-직접 만든 웹 게임을 모아 두는 공간입니다. 전시 페이지(`/game/`)와 게임별 플레이 페이지가 **`src/data/games.ts` 한 파일**에서 나옵니다.
+직접 만든 웹 게임을 모아 두는 공간입니다. 게임은 두 갈래입니다.
+
+- `/game/` — 먼저 만든 두 게임(쿼구리 귤 받기·간식 가게)의 전시 페이지. 목록은 **`src/data/games.ts`**에서 나옵니다.
+- `/play/` — 새로 만든 픽셀 미니 게임 3종(외출준비·마법 시약 연구소·몰래 귤까먹기)과 두 게임까지 다섯 종을 한 번에 고르는 허브. 목록은 **`src/data/play.ts`**에서 나오고, `/game/` 전시 페이지 위쪽 '새 게임' 띠도 같은 배열을 씁니다.
 
 ```
-src/data/games.ts        게임 목록 (이름·소개·특징·조작법·색·NEW 배지)
+src/data/games.ts        전시관 두 게임 (이름·소개·특징·조작법·색·NEW 배지)
+src/data/play.ts         미니 게임 다섯 종 (허브 카드·새 게임 띠)
+src/pages/play/index.astro   미니 게임 허브 — 카드·구조화 데이터
+src/pages/play/<slug>.astro  새 게임 하나의 플레이 페이지
 src/pages/game/index.astro   전시 페이지 — 데이터를 순회해 쇼케이스 카드 생성
 src/pages/game/<slug>.astro  게임 하나의 플레이 페이지
 src/scripts/<slug>-game.js   게임 로직 (프레임워크 없이 브라우저에서 바로 실행)
-src/styles/game.css          게임 화면 스타일
+src/scripts/game-kit.js      두 게임이 함께 쓰는 그림·소리 도구함
+src/scripts/game-art.js      픽셀 아트 배경·스프라이트를 불러와 그리는 도구
+src/styles/game.css          게임 화면 스타일 (픽셀 HUD·도트 글꼴 Galmuri11)
+public/game-assets/          게임 배경(jpg)·캐릭터 스프라이트(png)
+public/game-assets/items/    게임 소품·아이템 스프라이트(png) — 재료 6종, 귤·황금귤·썩은 귤·폭탄·자석·스피드·별·하트, 접시·빵·바구니
+scripts/build-game-assets.py 게임 아트 가공 스크립트
+scripts/build-game-items.py  소품·아이템 시트를 잘라 투명 PNG로 만드는 스크립트
+scripts/shoot-games.py       두 게임 화면을 플레이라이트로 찍는 스크립트
+src/scripts/games/hq-art.js  공통 쿼구리 스프라이트(hq)를 불러와 그리는 도구
+scripts/shoot-play.py        홈·글 목록·허브·새 게임 3종 화면과 콘솔 오류를 함께 검사
 ```
+
+**게임 그림 바꾸기**
+
+배경과 캐릭터는 `public/game-assets/`의 파일을 그대로 씁니다. 캐릭터는 배경이 투명한 PNG(높이 96px), 배경은 1200×750 JPG(카드용 썸네일은 600×375)입니다.
+
+```bash
+python3 scripts/build-game-assets.py   # game-asset-src/ 원본 → public/game-assets/ 배포용
+```
+
+원본(AI로 만든 큰 PNG)은 `game-asset-src/`에 두고 저장소에는 올리지 않습니다. 다시 만들 때는 아래 프롬프트를 씁니다(글자·숫자·워터마크가 들어가지 않게 생성).
+
+- `shop-bg`: *16-bit pixel art game background, cozy pastel dessert cafe interior seen from behind the counter, warm wooden wall, big window showing a pastel town, glass cake display case with strawberry cakes, pendant lamps, pastel peach and butter yellow, empty centre, no characters, no text*
+- `orchard-bg`: *16-bit pixel art game background, cheerful Jeju tangerine orchard at golden dusk, rows of tangerine trees, low stone wall, wooden fence, wildflower meadow, pastel peach and rose sky, no characters, no text*
+- `chef` / `quokka-customer` / `customer-cat` / `customer-bunny` / `customer-bear`: *16-bit pixel art game character sprite, one cute chubby [동물] standing, full body, front view, [소품], thick dark outline, two-tone shading, isolated on a solid flat pure magenta background #FF00FF, no text, no watermark*
+
+**소품·아이템(도트 스프라이트)**
+
+게임에 나오는 귤·재료·폭탄·바구니 같은 소품은 코드로 도형을 그리지 않고 `public/game-assets/items/`의 스프라이트를 `drawImage`로 그립니다(`imageSmoothingEnabled = false`). 그림이 없으면 예전 도형으로 대신 그려서 게임은 그대로 돌아갑니다.
+
+```bash
+python3 scripts/build-game-items.py    # game-asset-src/items/ 시트 → public/game-assets/items/ 배포용
+python3 scripts/shoot-games.py         # dist/ 를 임시 서버로 띄워 browser/ 에 화면 2장 저장
+```
+
+- 원본은 `game-asset-src/items/sheet-*.png` — 마젠타(#FF00FF) 배경 위에 칸을 나눠 그린 16비트 픽셀 아트 시트입니다. 스크립트가 칸마다 그림만 잘라 배경을 지우고(despill 포함) 높이 56~128px로 줄여 32~48색으로 정리합니다.
+- 칸 순서는 `scripts/build-game-items.py`의 `SHEETS`에 적혀 있고, 이름은 `ingredient-*`·`item-*`·`prop-*` 규칙을 따릅니다. 같은 자리에 새 시트를 넣고 스크립트를 다시 돌리면 그림만 바뀝니다.
+- 시트를 새로 만들 때 쓰는 프롬프트(칸마다 하나씩, 넓은 여백을 두고 마젠타 배경): *16-bit pixel art game item sprites on a pure magenta #FF00FF flat background, chunky SNES style, dark brown 2px outline, crisp hard pixel edges, no text, no numbers, no shadow* — 소재는 `mandarin orange with leaf` / `whirl of whipped cream` / `bowl of matcha powder` / `strawberry` / `butter block` / `chocolate bar` / `golden mandarin` / `rotten olive-green mandarin` / `round bomb with lit fuse` / `horseshoe magnet` / `pink lightning bolt` / `gold star` / `pixel heart` / `empty white plate` / `sponge cake base` / `woven rattan basket`.
+- `loadItems()`(`src/scripts/game-art.js`)로 필요한 그림만 미리 불러오고, `drawItem(ctx, image, x, y, height, { anchor, rotate })`로 그립니다.
 
 **새 게임을 추가할 때**
 
@@ -392,16 +448,16 @@ src/styles/game.css          게임 화면 스타일
 2. `src/pages/game/<slug>.astro`를 만들고 `game.css`와 스크립트를 불러옵니다.
 3. 스크립트는 `src/scripts/`에 두고, 상태는 `localStorage`에 게임별 키로 저장합니다.
 
-그러면 전시 페이지 카드, 홈 하단 미리보기, 사이트맵, 구조화 데이터가 한 번에 따라 늘어납니다. 미리보기 그림은 `src/components/game/GamePreview.astro`의 `kind`를 늘려 그립니다(외부 이미지 없이 SVG).
+그러면 전시 페이지 카드, 홈 하단 미리보기, 사이트맵, 구조화 데이터가 한 번에 따라 늘어납니다. 미리보기 그림은 `src/components/game/GamePreview.astro`의 `kind`에 장면(배경 썸네일 + 캐릭터 스프라이트)을 더해 그립니다.
 
 **지금 들어 있는 게임**
 
 | 주소 | 게임 | 저장 키 |
 | --- | --- | --- |
-| `/game/quoguri-pet/` | 쿼구리 키우기 — 밥주기·놀아주기·재우기·쓰다듬기, 게이지가 실제 시간에 맞춰 변함 | `quoguri-pet-v1` |
-| `/game/tangerine-rush/` | 쿼구리 귤 받기 — 60초, 귤 +10 · 황금별 +50 · 폭탄 −20, 콤보 배수 | `quoguri-tangerine-best-v1` |
+| `/game/quoguri-snack-shop/` | 쿼구리 간식 가게 — 주문표 순서대로 재료를 올리고 불 조절 타이밍, 콤보·피버·단계별 난이도 | `quoguri-snack-best-v1` |
+| `/game/tangerine-rush/` | 쿼구리 귤 받기 — 60초, 이동·점프·대시, 황금귤 피버·자석·스피드업, 귤 러시와 썩은 귤 대왕 보스전 | `quoguri-tangerine-best-v1` |
 
-두 게임 모두 로그인 없이 바로 시작하고, 모바일 터치와 PC 키보드(키우기: F·N·S·P / 귤 받기: ← →·스페이스)를 함께 지원합니다. 서버로 보내는 값은 없습니다.
+두 게임 모두 로그인 없이 바로 시작하고, 모바일 터치와 PC 키보드(간식 가게: 1~6·스페이스 / 귤 받기: ← →·스페이스·Shift)를 함께 지원합니다. 효과음과 배경 음악은 Web Audio로 그 자리에서 합성하고, 서버로 보내는 값은 없습니다.
 
 ---
 
@@ -430,12 +486,15 @@ quoguri-blog/
 │  ├─ pages/game/                 # 게임 전시관(index) + 게임별 플레이 페이지
 │  ├─ pages/admin/index.astro     # ★ 관리자 화면 (noindex)
 │  ├─ admin/                      # 관리자 로직 (github·frontmatter·markdown·seo·about·settings·images)
-│  ├─ scripts/                    # pet-game.js · tangerine-game.js · record-filter.js
+│  ├─ scripts/                    # game-kit.js · shop-game.js · tangerine-game.js · record-filter.js
 │  └─ styles/global.css           # 디자인 토큰 (색·타이포·컴포넌트) + game.css (게임 화면)
 ├─ scripts/
 │  ├─ generate-brand-assets.py    # OG 카드·앱 아이콘 생성
+│  ├─ blog-3check.mjs             # 발행 전 3중 검사 (npm run check:post)
+│  ├─ checks/                     # md(구조) · design(슬롭) · seo(SEO/GEO) · style(문체) 규칙
+│  ├─ lib/                        # 글 파서·사이트 색인·결과 형식
 │  └─ verify-dist.mjs             # 빌드 검증 (개인정보·SEO·robots·sitemap)
-├─ tests/                         # 관리자 모듈 · 소개 데이터 · 사이트 설정 · 리뷰 블록 · 사진 업로드 테스트
+├─ tests/                         # 관리자 모듈 · 소개 데이터 · 사이트 설정 · 리뷰 블록 · 사진 · 3중 검사 테스트
 └─ package.json
 ```
 
@@ -446,7 +505,8 @@ quoguri-blog/
 | 블로그 소개 문구·SNS 링크·연락처 | `src/config.ts` |
 | 카테고리 이름·색·설명 | `src/config.ts` |
 | 색상·글꼴·여백 | `src/styles/global.css` (`:root` 토큰과 컴포넌트 레이어) |
-| 게임 추가 | `src/data/games.ts`에 한 칸 + `src/pages/game/<slug>.astro` + `src/scripts/<slug>-game.js` |
+| 전시관 게임 추가 | `src/data/games.ts`에 한 칸 + `src/pages/game/<slug>.astro` + `src/scripts/<slug>-game.js` |
+| 미니 게임 추가 | `src/data/play.ts`에 한 칸 + `src/pages/play/<slug>.astro` + `src/scripts/games/<slug>-game.js` |
 | 게임 화면 디자인 | `src/styles/game.css` |
 | 소개 페이지 내용 | `/admin/` → 소개 페이지 탭 또는 `src/content/pages/about.json` |
 | 소유확인·문의 메일·GA4·광고 ID | `/admin/` → 사이트 설정 탭 또는 `src/content/pages/site.json` |

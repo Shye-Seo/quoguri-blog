@@ -1,0 +1,70 @@
+---
+/**
+ * 홈 히어로 — 에디터 픽
+ *
+ * 가장 최근에 올린 글 한 편을 신문 1면처럼 크게 보여 줍니다.
+ * 왼쪽은 제목·요약·읽기 버튼, 오른쪽은 대표 이미지(없으면 타이포그래피 커버).
+ */
+import type { Post } from '../lib/posts';
+import { categoryOf, readingMinutes } from '../lib/posts';
+import { asset, formatDateMD, withBase } from '../lib/site';
+import CoverTile from './CoverTile.astro';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const category = categoryOf(post);
+const href = withBase(`/posts/${post.id}/`);
+const minutes = readingMinutes(post);
+const dateLabel = formatDateMD(post.data.pubDate);
+const altText = post.data.coverAlt ?? `${post.data.title} 대표 이미지`;
+---
+
+<section class="mag-hero" aria-labelledby="pick-title" style={`--accent:${category.accent}`}>
+  <div class="mag-hero__copy">
+    <p class="mag-hero__eyebrow">
+      <span>editor's pick</span>
+      <b>이번 주 먼저 읽을 글</b>
+    </p>
+    <h1 class="mag-hero__title" id="pick-title">{post.data.title}</h1>
+    <p class="mag-hero__desc">{post.data.description}</p>
+    <p class="mag-hero__meta">
+      <span class="mag-hero__cat"><span class="mag-dot" aria-hidden="true"></span>{category.short}</span>
+      <span aria-hidden="true">·</span>
+      <time datetime={post.data.pubDate.toISOString()}>{dateLabel}</time>
+      <span aria-hidden="true">·</span>
+      <span>{minutes}분</span>
+    </p>
+    <p class="mag-hero__cta">
+      <a class="mag-btn mag-btn--solid" href={href}>
+        글 읽기
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M5 12h13M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </a>
+      <a class="mag-btn mag-btn--ghost" href={withBase('/lab/')}>
+        포스팅 전체 보기
+      </a>
+    </p>
+  </div>
+
+  <a class="mag-hero__media" href={href} tabindex="-1" aria-hidden="true">
+    {
+      post.data.cover ? (
+        <img
+          src={asset(post.data.cover)}
+          alt={altText}
+          width="1600"
+          height="1000"
+          loading="eager"
+          decoding="async"
+        />
+      ) : (
+        <CoverTile category={category} variant="hero" />
+      )
+    }
+    <span class="mag-hero__badge">new · {dateLabel}</span>
+  </a>
+</section>

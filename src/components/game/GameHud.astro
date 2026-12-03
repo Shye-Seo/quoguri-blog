@@ -1,0 +1,74 @@
+---
+/**
+ * 게임 화면 위에 겹쳐 놓는 HUD
+ * ---------------------------------------------
+ * 점수·콤보·하트·피버·남은 시간과 소리·일시정지 단추를 그립니다.
+ * 값은 각 게임 스크립트가 data-* 로 찾아 갱신합니다.
+ */
+interface Props {
+  /** 남은 시간 칩을 보여 줄지 (귤 받기) */
+  timer?: boolean;
+}
+
+const { timer = false } = Astro.props;
+---
+
+<div class="game-hud" data-game-hud>
+  <div class="hud-left">
+    <div class="hud-chip hud-chip--score">
+      <span class="hud-chip__label">점수</span>
+      <strong class="hud-chip__value" data-hud-score>0</strong>
+    </div>
+    <div class="hud-chip hud-chip--combo" data-hud-combo-wrap>
+      <span class="hud-chip__label">콤보</span>
+      <strong class="hud-chip__value" data-hud-combo>0</strong>
+    </div>
+    {
+      timer && (
+        <div class="hud-chip hud-chip--time">
+          <span class="hud-chip__label">남은 시간</span>
+          <strong class="hud-chip__value"><span data-hud-time>60</span><em>초</em></strong>
+        </div>
+      )
+    }
+  </div>
+
+  <div class="hud-mid">
+    <div class="hud-hearts" role="img" aria-label="남은 하트 3개">
+      {
+        [0, 1, 2].map((index) => (
+          <svg class="hud-heart" data-heart={index} viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 20.4S4.4 15.6 4.4 10.1A4.6 4.6 0 0 1 12 7.2a4.6 4.6 0 0 1 7.6 2.9c0 5.5-7.6 10.3-7.6 10.3Z" />
+          </svg>
+        ))
+      }
+    </div>
+    <div class="hud-fever" data-hud-fever>
+      <svg class="hud-fever__flame" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2.6s5.4 4.6 5.4 8.9a5.4 5.4 0 0 1-10.8 0C6.6 9.2 8.6 6.4 12 2.6Z" fill="currentColor" />
+        <path d="M12 11.6s2.5 1.9 2.5 3.7a2.5 2.5 0 0 1-5 0c0-1.8 2.5-3.7 2.5-3.7Z" fill="#FFF7E9" />
+      </svg>
+      <span class="hud-fever__label">FEVER</span>
+      <span class="hud-fever__track"><span class="hud-fever__fill" data-hud-fever-fill></span></span>
+    </div>
+  </div>
+
+  <div class="hud-actions">
+    <button class="hud-icon-btn" type="button" data-game-sound data-on="true" aria-pressed="true" aria-label="소리 끄기">
+      <svg class="hud-icon hud-icon--on" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4.6 9.4h3.1L12 6.1v11.8l-4.3-3.3H4.6z" fill="currentColor" />
+        <path d="M15.4 8.6a5 5 0 0 1 0 6.8M17.9 6.1a8.4 8.4 0 0 1 0 11.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      </svg>
+      <svg class="hud-icon hud-icon--off" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4.6 9.4h3.1L12 6.1v11.8l-4.3-3.3H4.6z" fill="currentColor" />
+        <path d="M15.4 9.2l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+      </svg>
+    </button>
+    <button class="hud-icon-btn" type="button" data-game-pause aria-label="일시정지">
+      <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="7" y="5.4" width="3.6" height="13.2" rx="1.6" fill="currentColor" />
+        <rect x="13.4" y="5.4" width="3.6" height="13.2" rx="1.6" fill="currentColor" />
+      </svg>
+    </button>
+  </div>
+</div>

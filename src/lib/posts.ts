@@ -17,6 +17,23 @@ export async function getFeaturedPost(): Promise<Post | undefined> {
   return posts.find((post) => post.data.featured) ?? posts[0];
 }
 
+const plainLength = (body: string) =>
+  body
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\s+/g, '')
+    .length;
+
+/**
+ * 읽는 데 걸리는 시간(분) — 공백을 뺀 본문 글자 수를 분당 500자로 나눕니다.
+ * 정확한 측정이 아니라 목록에서 "이만큼 읽으면 된다"를 알려 주는 어림값입니다.
+ */
+export function readingMinutes(post: Post): number {
+  return Math.max(1, Math.round(plainLength(post.body ?? '') / 500));
+}
+
 export function categoryOf(post: Post) {
   return categoryBySlug(post.data.category) ?? categoryBySlug('life')!;
 }

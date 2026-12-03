@@ -1,0 +1,239 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/game.css';
+import { absoluteUrl, asset, withBase } from '../../lib/site';
+
+const title = '쿼구리의 외출준비';
+const description =
+  '100초 안에 방을 뒤져 소지품 다섯 개를 찾는 픽셀 방탈출 미니게임. 손전등으로 침대 밑을 비추고, 열쇠로 잠긴 서랍을 열어 빈티지 디카·립스틱·보조배터리·차키·파우치를 챙겨 현관으로 나가요.';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'VideoGame',
+    name: title,
+    url: absoluteUrl('/play/outing/'),
+    description,
+    genre: ['방탈출', '캐주얼', '타임어택'],
+    gamePlatform: 'Web browser',
+    applicationCategory: 'Game',
+    operatingSystem: 'Any',
+    inLanguage: 'ko-KR',
+    isAccessibleForFree: true,
+    author: { '@type': 'Organization', name: '쿼구리', url: absoluteUrl('/') },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '홈', item: absoluteUrl('/') },
+      { '@type': 'ListItem', position: 2, name: '게임', item: absoluteUrl('/play/') },
+      { '@type': 'ListItem', position: 3, name: title, item: absoluteUrl('/play/outing/') },
+    ],
+  },
+];
+
+const items = [
+  { name: '빈티지 디카', img: 'item-digicam', where: '침대 위' },
+  { name: '립스틱', img: 'item-lipstick', where: '화장대 위' },
+  { name: '보조배터리', img: 'item-battery', where: '잠긴 화장대 서랍' },
+  { name: '차키', img: 'item-carkey', where: '협탁 서랍' },
+  { name: '파우치', img: 'item-pouch', where: '소파 쿠션 밑' },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <div class="container game-page" data-outing-root>
+    <nav class="breadcrumb" aria-label="위치 경로">
+      <ol>
+        <li><a href={withBase('/')}>홈</a></li>
+        <li><a href={withBase('/play/')}>게임</a></li>
+        <li aria-current="page">{title}</li>
+      </ol>
+    </nav>
+
+    <header class="game-head">
+      <p class="section-label">mini game · 외출</p>
+      <h1 class="game-head__title">🧳 쿼구리의 외출준비</h1>
+      <p class="game-head__desc">
+        약속 시간은 다가오는데 방은 엉망이에요. 100초 안에 방을 뒤져 소지품 다섯 개를 모두 찾고
+        현관으로 나가야 해요. 침대 밑은 어두워서 손전등이, 화장대 서랍은 열쇠가 필요해요.
+      </p>
+    </header>
+
+    <section class="game-stage" aria-label="쿼구리의 외출준비 게임">
+      <div class="game-canvas-wrap">
+        <canvas
+          class="game-canvas"
+          data-game-canvas
+          width="960"
+          height="600"
+          tabindex="0"
+          aria-label="외출준비 게임 화면 — 침대·화장대·소파가 있는 방"
+        ></canvas>
+
+        <div class="game-overlay" data-game-overlay>
+          <div class="game-panel" data-game-panel="start">
+            <p class="game-panel__kicker">100초 타임어택</p>
+            <h2 class="game-panel__title">쿼구리의 외출준비</h2>
+            <p class="game-panel__lede">
+              방 안의 물건을 눌러 뒤져 보세요. 손전등과 열쇠를 먼저 찾아야 나머지도 찾을 수 있어요.
+            </p>
+            <ul class="game-panel__rules">
+              <li><span class="rule-num">1</span>방 안의 <b>가구·물건</b>을 눌러 뒤져요</li>
+              <li><span class="rule-num">2</span>찾은 도구는 <b>아래 도구 칸</b>에서 골라 들어요</li>
+              <li><span class="rule-num">3</span>소지품 <b>5개</b>를 다 챙기면 현관으로!</li>
+            </ul>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-start>외출 준비 시작</button>
+            <p class="game-panel__best">최고 기록 <strong data-start-best>아직 기록 없음</strong> · 100초 도전</p>
+          </div>
+
+          <div class="game-panel" data-game-panel="pause" hidden>
+            <p class="game-panel__kicker">일시정지</p>
+            <h2 class="game-panel__title">잠깐 숨 고르기</h2>
+            <p class="game-panel__lede">시간은 멈춰 있어요. 준비되면 이어서 챙겨요.</p>
+            <div class="game-panel__actions">
+              <button class="btn btn--play" type="button" data-game-resume>계속하기</button>
+              <button class="btn game-panel__ghost" type="button" data-game-restart>처음부터</button>
+            </div>
+          </div>
+
+          <div class="game-panel" data-game-panel="win" hidden>
+            <p class="game-panel__kicker">외출 성공</p>
+            <h2 class="game-panel__title">준비 완료! 문을 열었어</h2>
+            <div class="game-result">
+              <div class="game-result__main">
+                <span>남은 시간</span>
+                <strong data-final-time>00:00</strong>
+              </div>
+              <div class="game-result__grid">
+                <div><span>점수</span><b data-final-score>0</b></div>
+                <div><span>등급</span><b class="game-result__rank" data-final-rank>S</b></div>
+                <div><span>최고 점수</span><b data-final-best>0</b></div>
+              </div>
+            </div>
+            <p class="game-panel__lede" data-final-comment>완벽해!</p>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-restart>한 번 더 준비하기</button>
+            <p class="game-panel__best">기록은 이 브라우저에만 저장돼요</p>
+          </div>
+
+          <div class="game-panel game-panel--ending" data-game-panel="fail" hidden>
+            <img
+              class="game-ending__pic"
+              src={asset('/game-assets/new-games/outing/quokka-pajama.png')}
+              alt="잠옷을 입고 울상인 쿼카"
+              width="150"
+              height="150"
+            />
+            <p class="game-panel__kicker">시간 초과</p>
+            <h2 class="game-panel__title">잠옷 바람 엔딩</h2>
+            <p class="game-panel__lede">
+              약속 시간을 넘겼어요. 쿼구리는 잠옷 바람으로 베란다에 서 있답니다.
+            </p>
+            <p class="game-panel__best">
+              찾은 소지품 <strong data-fail-count>0 / 5</strong><br />
+              못 챙긴 것 <strong data-fail-missing>—</strong>
+            </p>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-restart>다시 준비하기</button>
+          </div>
+        </div>
+
+        <p class="game-live" data-game-live aria-live="polite">시작을 누르면 100초가 흘러요.</p>
+      </div>
+
+      <div class="game-underbar">
+        <p class="game-keys">
+          <span><kbd>클릭</kbd> 물건 뒤지기</span>
+          <span><kbd>1</kbd> 손전등</span>
+          <span><kbd>2</kbd> 열쇠</span>
+          <span><kbd>Space</kbd> 현관 나가기</span>
+          <span><kbd>P</kbd> 일시정지</span>
+        </p>
+        <p class="game-mobile-hint">휴대폰에서는 화면을 그대로 눌러요. 도구 칸도 눌러서 골라요.</p>
+      </div>
+    </section>
+
+    <section class="game-info" aria-labelledby="outing-items-title">
+      <div class="game-info__head">
+        <p class="section-label">items</p>
+        <h2 class="game-info__title" id="outing-items-title">챙겨야 할 소지품 다섯</h2>
+      </div>
+
+      <div class="item-grid item-grid--five">
+        {
+          items.map((item) => (
+            <article class="item-card">
+              <img
+                class="item-card__pic"
+                src={asset(`/game-assets/new-games/outing/${item.img}.png`)}
+                alt={item.name}
+                width="64"
+                height="64"
+                loading="lazy"
+              />
+              <h3>{item.name}</h3>
+              <p>{item.where}</p>
+            </article>
+          ))
+        }
+      </div>
+
+      <div class="game-info__split">
+        <div class="score-table">
+          <h3>이런 순간이 있어요</h3>
+          <ul>
+            <li><span>손전등</span><b>책장 위칸 — 침대 밑을 비출 수 있어요</b></li>
+            <li><span>열쇠</span><b>손전등으로 침대 밑을 봐야 나와요</b></li>
+            <li><span>잠긴 서랍</span><b>열쇠를 들고 열면 보조배터리가 나와요</b></li>
+            <li><span>잠옷 엔딩</span><b>100초를 넘기면 잠옷 바람으로 끝나요</b></li>
+          </ul>
+        </div>
+        <div class="game-info__note">
+          <h3>이 게임에 대해</h3>
+          <p>
+            방 그림은 16비트 픽셀 아트로 그렸고, 소지품은 하나하나 잘라 투명하게 다듬었어요.
+            물건 위에 마우스를 올리면 이름이 뜨고, 이미 뒤진 곳은 표시가 남아요.
+          </p>
+          <p>
+            최고 점수는 이 브라우저에만 남고, 소리는 오른쪽 위 단추로 끌 수 있어요.
+            움직임이 부담스러우면 기기 설정의 '동작 줄이기'를 켜 두면 화면 흔들림이 조금 가벼워져요.
+          </p>
+        </div>
+      </div>
+
+      <p class="game-back">
+        <a class="text-link" href={withBase('/play/')}>← 게임 목록으로</a>
+        <span class="game-back__sep" aria-hidden="true">·</span>
+        <a class="text-link" href={withBase('/play/potion/')}>마법 시약 연구소</a>
+        <span class="game-back__sep" aria-hidden="true">·</span>
+        <a class="text-link" href={withBase('/play/snack/')}>몰래 귤까먹기</a>
+      </p>
+    </section>
+  </div>
+
+  <script>
+    import '../../scripts/games/outing-game.js';
+  </script>
+
+  <style>
+    .item-grid--five {
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
+    .item-card__pic {
+      width: 64px;
+      height: 64px;
+      image-rendering: pixelated;
+      margin-bottom: 8px;
+    }
+    .game-panel--ending {
+      text-align: center;
+    }
+    .game-ending__pic {
+      image-rendering: pixelated;
+      width: 116px;
+      height: auto;
+      margin: -6px auto 4px;
+      display: block;
+    }
+  </style>
+</BaseLayout>

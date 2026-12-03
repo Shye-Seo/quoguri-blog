@@ -1,29 +1,46 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Marquee from '../components/Marquee.astro';
-import LogCard from '../components/LogCard.astro';
-import FilterBar from '../components/FilterBar.astro';
+import HomeHero from '../components/HomeHero.astro';
+import FeedRow from '../components/FeedRow.astro';
+import HomeRail from '../components/HomeRail.astro';
 import AdSlot from '../components/AdSlot.astro';
+import CoverTile from '../components/CoverTile.astro';
 import GamePreview from '../components/game/GamePreview.astro';
-import { features, site } from '../config';
-import { absoluteUrl, withBase } from '../lib/site';
-import { countByCategory, getPublishedPosts } from '../lib/posts';
+import { site } from '../config';
+import { absoluteUrl, asset, withBase } from '../lib/site';
+import { categoryOf, getPublishedPosts, readingMinutes, type Post } from '../lib/posts';
 import { gameList } from '../data/games';
+import { pickSlugs, popularSlugs } from '../data/home';
 
 const posts = await getPublishedPosts();
-const counts = await countByCategory();
-const recent = posts.slice(0, features.recentCount);
 const total = posts.length;
-const logNo = (index: number) => String(total - index).padStart(3, '0');
 
-/** 태그 빈도 — 많은 순으로 7개 */
+/** 1면 — 가장 최근 글 */
+const hero = posts[0];
+/** 왼쪽 피드 — 히어로를 뺀 최신 5편 */
+const feed = posts.slice(1, 6);
+
+/** 직접 고른 목록을 실제 발행 글과 맞춰 봅니다 (없는 글은 조용히 건너뜀) */
+const bySlug = new Map(posts.map((post) => [post.id, post]));
+const resolve = (slugs: string[]): Post[] =>
+  slugs.map((slug) => bySlug.get(slug)).filter((post): post is Post => Boolean(post));
+
+const popular = resolve(popularSlugs)
+  .filter((post) => post.id !== hero?.id)
+  .slice(0, 5);
+const popularIds = new Set(popular.map((post) => post.id));
+const picks = resolve(pickSlugs)
+  .filter((post) => post.id !== hero?.id && !popularIds.has(post.id))
+  .slice(0, 3);
+
+/** 태그 — 많이 쓴 순으로 10개 */
 const tagCounts = new Map<string, number>();
 for (const post of posts) {
   for (const tag of post.data.tags) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
 }
 const tags = [...tagCounts.entries()]
   .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'))
-  .slice(0, 5)
+  .slice(0, 10)
   .map(([tag, count]) => ({ tag, count }));
 
 const jsonLd = [
@@ -71,66 +88,81 @@ const jsonLd = [
 ---
 
 <BaseLayout jsonLd={jsonLd}>
-  <section class="hero">
-    <div class="container">
-      <div class="hero__rule">
-        <p class="hero__eyebrow">{site.nameEn} · {site.name}</p>
-        <p class="hero__folio">vol. 01 <span aria-hidden="true">/</span> 2026</p>
-      </div>
-
-      <div class="hero__head">
-        <h1 class="hero__word">
-          quoguri<span class="hero__dot">.</span>
-          <span class="sr-only"> — 쿼구리, 직접 만들어 보고 직접 써본 것만 기록하는 블로그</span>
-        </h1>
-        <p class="hero__kicker">직접 해본 것만<br />쓰는 기록장</p>
-      </div>
-
-      <div class="hero__body">
-        <p class="hero__lede">
-          직접 만들어 보고, 직접 써보고, 남는 것만 기록해요. 리뷰와 일상, 그리고 직접 만든 작은 웹 게임까지.
-        </p>
-        <div class="hero__meta">
-          <span>기록 {total}편</span>
-          <span>게임 {gameList.length}개</span>
-          <span>2026년 11월부터</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <Marquee />
-
   <div class="container">
-    <section class="section" aria-labelledby="records-title">
-      <div class="section-head">
-        <div>
-          <p class="section-label">log</p>
-          <h2 id="records-title">최근 기록</h2>
+    {
+      hero ? (
+        <HomeHero post={hero} />
+      ) : (
+        <section class="mag-hero mag-hero--empty">
+          <p class="mag-hero__eyebrow"><span>quoguri</span></p>
+          <h1 class="mag-hero__title">첫 글을 준비하고 있어요.</h1>
+        </section>
+      )
+    }
+
+    <div class="mag-body">
+      <div class="mag-main">
+        <div class="mag-sec">
+          <div>
+            <p class="mag-sec__label">latest</p>
+            <h2 class="mag-sec__title">최신 포스팅</h2>
+          </div>
+          <a class="mag-sec__link" href={withBase('/lab/')}>포스팅 {total}편 전체 →</a>
         </div>
-        <a class="text-link" href={withBase('/lab/')}>전체 기록 보기 →</a>
+
+        <div class="mag-list">
+          {feed.map((post) => <FeedRow post={post} />)}
+        </div>
+
+        <div class="mag-sec mag-sec--gap">
+          <div>
+            <p class="mag-sec__label">picks</p>
+            <h2 class="mag-sec__title">지금 읽으면 좋은</h2>
+          </div>
+          <a class="mag-sec__link" href={withBase('/categories/')}>카테고리별로 보기 →</a>
+        </div>
+
+        <div class="mag-picks">
+          {
+            picks.map((post) => {
+              const category = categoryOf(post);
+              return (
+                <a class="mag-card" href={withBase(`/posts/${post.id}/`)} style={`--accent:${category.accent}`}>
+                  <span class="mag-card__thumb">
+                    {post.data.cover ? (
+                      <img src={asset(post.data.cover)} alt="" width="400" height="300" loading="lazy" decoding="async" />
+                    ) : (
+                      <CoverTile category={category} variant="card" />
+                    )}
+                  </span>
+                  <span class="mag-card__meta">
+                    {category.short} · {readingMinutes(post)}분
+                  </span>
+                  <span class="mag-card__title">{post.data.title}</span>
+                </a>
+              );
+            })
+          }
+        </div>
+
+        <AdSlot slot="home" class="mag-ad" />
       </div>
 
-      <FilterBar counts={counts} total={total} tags={tags} base="/lab/" />
+      <HomeRail popular={popular} tags={tags} />
+    </div>
+  </div>
 
-      <div class="log-list">
-        {
-          recent.map((post, index) => (
-            <LogCard post={post} logNo={logNo(index)} eager={index === 0} isNew={index === 0} />
-          ))
-        }
-      </div>
-    </section>
-
-    <AdSlot slot="home" />
-
-    <section class="section section--tight" aria-labelledby="games-title">
+  <section class="section section--tight" aria-labelledby="games-title">
+    <div class="container">
       <div class="section-head">
         <div>
           <p class="section-label">game</p>
           <h2 id="games-title">직접 만든 게임</h2>
         </div>
-        <a class="text-link" href={withBase('/game/')}>게임 전시관 →</a>
+        <div class="section-head__links">
+          <a class="text-link" href={withBase('/play/')}>새 미니 게임 3종 →</a>
+          <a class="text-link" href={withBase('/game/')}>게임 전시관 →</a>
+        </div>
       </div>
 
       <div class="game-teasers">
@@ -139,6 +171,10 @@ const jsonLd = [
             <a class="game-teaser" href={withBase(`/game/${game.slug}/`)} style={`--accent:${game.accent}`}>
               <span class="game-teaser__art">
                 <GamePreview kind={game.preview} />
+                <span class="game-teaser__play" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="15" height="15"><path d="M8 5.6v12.8L19 12z" fill="currentColor" /></svg>
+                  바로 플레이
+                </span>
               </span>
               <span class="game-teaser__body">
                 <span class="game-teaser__title">
@@ -146,22 +182,27 @@ const jsonLd = [
                   {game.isNew && <span class="badge-new">NEW</span>}
                 </span>
                 <span class="game-teaser__desc">{game.summary}</span>
+                <span class="game-teaser__chips">
+                  {game.chips.map((chip) => <span>{chip}</span>)}
+                </span>
                 <span class="game-teaser__more">플레이하기 →</span>
               </span>
             </a>
           ))
         }
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="section section--tight">
+  <section class="section section--tight">
+    <div class="container">
       <div class="author-strip">
         <p class="author-strip__label">about</p>
         <p class="author-strip__text">
-          이름은 쿼카와 구리를 붙여 만들었어요. 웃으면서 쓰기, 그리고 직접 해본 것만 쓰기 — 이 두 가지만 지키는 기록장입니다.
+          이름은 쿼카와 구리를 붙여 만들었어요. 웃으면서 쓰기, 그리고 직접 해본 것만 쓰기 — 이 두 가지만 지키는 블로그입니다.
         </p>
         <a class="text-link" href={withBase('/about/')}>쿼구리 소개 →</a>
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
 </BaseLayout>

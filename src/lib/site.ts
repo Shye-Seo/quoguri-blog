@@ -41,6 +41,16 @@ export function formatDateShort(date: Date): string {
   return `${get('year')}.${get('month')}.${get('day')}`;
 }
 
+export function formatDateMD(date: Date): string {
+  const parts = new Intl.DateTimeFormat('ko-KR', {
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'Asia/Seoul',
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  return `${get('month')}.${get('day')}`;
+}
+
 export function isoDate(date: Date): string {
   return date.toISOString();
 }
