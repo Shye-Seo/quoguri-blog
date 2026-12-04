@@ -1,0 +1,424 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/game.css';
+import { absoluteUrl, asset, withBase } from '../../lib/site';
+
+const title = '빈티지 마켓 흥정왕';
+const description =
+  '쿼구리 마켓의 점원 쿼카가 된 채 손님과 값을 주고받는 흥정 게임. 손님은 감정가보다 낮게 부르고, 거절하면 값을 올리는 대신 인내심이 줄어요. 손님 6명 안에 흥정 3건을 성사시키면 오늘 장사 성공.';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'VideoGame',
+    name: title,
+    url: absoluteUrl('/play/market/'),
+    description,
+    genre: ['경영', '타이밍', '캐주얼'],
+    gamePlatform: 'Web browser',
+    applicationCategory: 'Game',
+    operatingSystem: 'Any',
+    inLanguage: 'ko-KR',
+    isAccessibleForFree: true,
+    author: { '@type': 'Organization', name: '쿼구리', url: absoluteUrl('/') },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '홈', item: absoluteUrl('/') },
+      { '@type': 'ListItem', position: 2, name: '게임', item: absoluteUrl('/play/') },
+      { '@type': 'ListItem', position: 3, name: title, item: absoluteUrl('/play/market/') },
+    ],
+  },
+];
+
+const items = [
+  { name: '빈티지 카메라', fair: '₩24,000', src: '/game-assets/original/market/item-camera.png' },
+  { name: '오래된 시집 세 권', fair: '₩9,000', src: '/game-assets/original/market/item-books.png' },
+  { name: '꽃무늬 찻잔', fair: '₩12,000', src: '/game-assets/original/market/item-teacup.png' },
+  { name: '밀짚모자', fair: '₩8,000', src: '/game-assets/original/market/item-hat.png' },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <div class="container game-page">
+    <nav class="breadcrumb" aria-label="위치 경로">
+      <ol>
+        <li><a href={withBase('/')}>홈</a></li>
+        <li><a href={withBase('/play/')}>게임</a></li>
+        <li aria-current="page">{title}</li>
+      </ol>
+    </nav>
+
+    <header class="game-head">
+      <p class="section-label">mini game · 흥정</p>
+      <h1 class="game-head__title">🧺 빈티지 마켓 흥정왕</h1>
+      <p class="game-head__desc">
+        쿼구리 마켓에 손님이 하나둘 모여요. 손님은 카운터 위 물건을 집어 들고 <b>감정가보다 낮게</b> 값을 불러요.
+        <b>거절</b>하면 값을 조금씩 올리지만 손님의 <b>인내심</b>이 하나 줄어요. 인내심이 다하면 그냥 가 버려요.
+        손님 여섯 명 안에 <b>흥정 세 건</b>을 성사시키세요.
+      </p>
+    </header>
+
+    <section class="game-stage" aria-label="빈티지 마켓 흥정왕 게임">
+      <div class="game-canvas-wrap market-wrap">
+        <canvas
+          class="game-canvas"
+          data-game-canvas
+          width="960"
+          height="600"
+          tabindex="0"
+          aria-label="빈티지 마켓 흥정왕 게임 화면 — 쿼구리 마켓 천막 아래 점원 쿼카와 토끼 손님, 카운터 위 빈티지 소품"
+        ></canvas>
+
+        <div class="game-overlay" data-game-overlay>
+          <div class="game-panel" data-game-panel="start">
+            <p class="game-panel__kicker">손님 6명 · 흥정 3건</p>
+            <h2 class="game-panel__title">빈티지 마켓 흥정왕</h2>
+            <p class="game-panel__lede">
+              손님이 부르는 값은 <b>감정가보다 낮게</b> 시작해요. 거절할 때마다 값이 오르지만
+              손님의 인내심도 함께 줄어요. 세 건을 성사시키면 오늘 장사는 성공이에요.
+            </p>
+            <ul class="game-panel__rules">
+              <li><span class="rule-num">1</span>카운터에서 손님이 집어 든 <b>물건</b>을 봐요</li>
+              <li><span class="rule-num">2</span>감정가와 손님의 값을 <b>비교</b>해요</li>
+              <li><span class="rule-num">3</span><b>수락</b>하면 그 값에 팔고, <b>거절</b>하면 값이 올라요</li>
+            </ul>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-start>가게 열기</button>
+            <p class="game-panel__best">최고 매출 <strong data-start-best>₩0</strong> · 손님 6명</p>
+          </div>
+
+          <div class="game-panel" data-game-panel="pause" hidden>
+            <p class="game-panel__kicker">일시정지</p>
+            <h2 class="game-panel__title">잠깐 문 닫기</h2>
+            <p class="game-panel__lede">손님들이 기다리고 있어요. 준비되면 다시 열어요.</p>
+            <div class="game-panel__actions">
+              <button class="btn btn--play" type="button" data-game-resume>계속하기</button>
+              <button class="btn game-panel__ghost" type="button" data-game-restart>처음부터</button>
+            </div>
+          </div>
+
+          <div class="game-panel" data-game-panel="clear" hidden>
+            <img
+              class="market-ending__pic"
+              src={asset('/game-assets/original/market/quokka-shop.png')}
+              alt="앞치마를 입고 손을 흔드는 점원 쿼카"
+              width="112"
+              height="112"
+            />
+            <p class="game-panel__kicker">오늘 장사 성공</p>
+            <h2 class="game-panel__title">흥정 3건 완료!</h2>
+            <div class="game-result">
+              <div class="game-result__main">
+                <span>오늘 매출</span>
+                <strong data-final-money>₩0</strong>
+              </div>
+              <div class="game-result__grid">
+                <div><span>흥정 성공</span><b data-final-deals>3 / 3</b></div>
+                <div><span>평균 감정가</span><b data-final-ratio>0%</b></div>
+                <div><span>완벽한 흥정</span><b data-final-perfect>0</b></div>
+                <div><span>등급</span><b class="game-result__rank" data-final-rank>S</b></div>
+              </div>
+            </div>
+            <p class="game-panel__lede" data-final-comment>값을 잘 지켰어요!</p>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-restart>한 번 더 장사</button>
+            <p class="game-panel__best">최고 매출 <strong data-final-best>₩0</strong> · 기록은 이 브라우저에만 저장돼요</p>
+          </div>
+
+          <div class="game-panel" data-game-panel="fail" hidden>
+            <p class="game-panel__kicker">오늘은 여기까지</p>
+            <h2 class="game-panel__title">문 닫을 시간</h2>
+            <p class="game-panel__lede">
+              손님이 모두 돌아갔어요. 값을 너무 세게 부르면 발길이 끊긴다는 걸 배웠습니다.
+            </p>
+            <div class="game-result">
+              <div class="game-result__main">
+                <span>오늘 매출</span>
+                <strong data-final-money>₩0</strong>
+              </div>
+              <div class="game-result__grid">
+                <div><span>흥정 성공</span><b data-final-deals>0 / 3</b></div>
+                <div><span>평균 감정가</span><b data-final-ratio>0%</b></div>
+                <div><span>완벽한 흥정</span><b data-final-perfect>0</b></div>
+                <div><span>등급</span><b class="game-result__rank" data-final-rank>C</b></div>
+              </div>
+            </div>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-restart>다시 장사하기</button>
+            <p class="game-panel__best">최고 매출 <strong data-final-best>₩0</strong></p>
+          </div>
+        </div>
+
+        <p class="game-live" data-game-live aria-live="polite">시작을 누르면 첫 손님이 들어와요.</p>
+      </div>
+
+      <div class="market-pad">
+        <button class="market-pad__btn market-pad__btn--yes" type="button" data-action="accept">
+          <span>수락</span>
+          <small>이 값에 팔기</small>
+        </button>
+        <button class="market-pad__btn market-pad__btn--no" type="button" data-action="reject">
+          <span>거절</span>
+          <small>값 올려 달라고</small>
+        </button>
+        <div class="pad-actions">
+          <button class="pad-icon" type="button" data-game-sound data-on="true" aria-pressed="true" aria-label="소리 끄기">
+            <svg class="pad-icon__svg pad-icon__svg--on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.6 9.4h3.1L12 6.1v11.8l-4.3-3.3H4.6z" fill="currentColor" />
+              <path d="M15.4 8.6a5 5 0 0 1 0 6.8M17.9 6.1a8.4 8.4 0 0 1 0 11.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <svg class="pad-icon__svg pad-icon__svg--off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.6 9.4h3.1L12 6.1v11.8l-4.3-3.3H4.6z" fill="currentColor" />
+              <path d="M15.4 9.2l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button class="pad-icon" type="button" data-game-pause aria-label="일시정지">
+            <svg class="pad-icon__svg" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="7" y="5.4" width="3.6" height="13.2" rx="1.6" fill="currentColor" />
+              <rect x="13.4" y="5.4" width="3.6" height="13.2" rx="1.6" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+        <p class="market-pad__hint">
+          키보드에서는 <kbd>Space</kbd> 수락 · <kbd>X</kbd> 거절이에요. <kbd>P</kbd> 일시정지, <kbd>M</kbd> 소리.
+        </p>
+      </div>
+
+      <div class="game-underbar">
+        <p class="game-keys">
+          <span><kbd>Space</kbd> 수락</span>
+          <span><kbd>X</kbd> 거절</span>
+          <span><kbd>P</kbd> 일시정지</span>
+          <span><kbd>M</kbd> 소리</span>
+        </p>
+        <p class="game-mobile-hint">휴대폰에서는 그림 오른쪽 아래 <b>수락</b>·<b>거절</b>을 눌러요. 감정가와 지금 값을 먼저 비교해 보세요.</p>
+      </div>
+    </section>
+
+    <section class="game-info" aria-labelledby="market-how">
+      <div class="game-info__head">
+        <p class="section-label">how to bargain</p>
+        <h2 class="game-info__title" id="market-how">흥정하는 요령</h2>
+      </div>
+
+      <div class="item-grid">
+        <article class="item-card item-card--gold">
+          <span class="item-card__mark" aria-hidden="true">🏷️</span>
+          <h3>감정가</h3>
+          <p>물건마다 제값이 있어요. 값 판 아래 <b>감정가</b>가 적혀 있으니, 손님이 부른 값이 얼마나 낮은지 비교해 보세요. 95% 이상에 팔면 <b>완벽한 흥정</b>이에요.</p>
+        </article>
+        <article class="item-card">
+          <span class="item-card__mark" aria-hidden="true">🙅</span>
+          <h3>거절</h3>
+          <p>값을 더 부르게 해요. 대신 손님 인내심이 하나 줄어요. 인내심은 손님 말풍선 옆 하트로 보여요.</p>
+        </article>
+        <article class="item-card item-card--bad">
+          <span class="item-card__mark" aria-hidden="true">🚶</span>
+          <h3>손님 6명</h3>
+          <p>여섯 명 안에 세 건을 성사시켜야 해요. 너무 많이 보내면 오늘 장사는 접어요.</p>
+        </article>
+        <article class="item-card item-card--special">
+          <span class="item-card__mark" aria-hidden="true">🤝</span>
+          <h3>수락</h3>
+          <p>지금 부른 값에 팔아요. 카운터에서 팔린 물건은 손님 가방으로 들어가고, 다음 손님 때 새로 채워져요.</p>
+        </article>
+      </div>
+
+      <div class="game-info__split">
+        <div class="score-table">
+          <h3>매출과 등급</h3>
+          <ul>
+            <li><span>매출</span><b>흥정으로 판 값의 합계</b></li>
+            <li><span>등급</span><b>평균 감정가 대비 95% 이상 S · 85% A · 75% B</b></li>
+            <li><span>완벽한 흥정</span><b>감정가의 95% 이상에 판 건수</b></li>
+            <li><span>인내심</span><b>손님마다 1~4개, 하트 개수만큼 거절을 견뎌요</b></li>
+          </ul>
+        </div>
+        <div class="game-info__note">
+          <h3>이 게임에 대해</h3>
+          <p>
+            주황-크림 줄무늬 어닝과 목판 간판, 레이스 식탁보를 16비트 도트로 그렸어요. 베레모를 쓴 점원
+            쿼카와 꽃 원피스를 입은 토끼 손님, 카운터 위 빈티지 소품은 v5 시안의 구도 그대로입니다.
+          </p>
+          <p>
+            화면 왼쪽 위 <b>흥정 n/3</b>, 오른쪽 아래 <b>₩값 · 수락 · 거절</b> 판도 시안 그대로예요.
+            판매가는 손님마다 조금씩 다르게 시작하고, 매번 같은 값이 나오지는 않아요. 최고 매출은
+            이 브라우저에만 남아요.
+          </p>
+        </div>
+      </div>
+
+      <h3 class="market-items__title">오늘 카운터에 놓인 빈티지 소품</h3>
+      <div class="item-grid market-items">
+        {
+          items.map((item) => (
+            <article class="item-card">
+              <img
+                class="item-card__pic"
+                src={asset(item.src)}
+                alt={item.name}
+                width="72"
+                height="72"
+                loading="lazy"
+              />
+              <h3>{item.name}</h3>
+              <p>감정가 {item.fair}</p>
+            </article>
+          ))
+        }
+      </div>
+
+      <p class="game-back">
+        <a class="text-link" href={withBase('/play/')}>← 게임 목록으로</a>
+        <span class="game-back__sep" aria-hidden="true">·</span>
+        <a class="text-link" href={withBase('/play/postcard/')}>제주 엽서 배달부</a>
+        <span class="game-back__sep" aria-hidden="true">·</span>
+        <a class="text-link" href={withBase('/play/potion/')}>마법 시약 연구소</a>
+      </p>
+    </section>
+  </div>
+
+  <script>
+    import '../../scripts/games/market-game.js';
+  </script>
+
+  <style>
+    .market-wrap {
+      background: #f6e6d5;
+    }
+
+    .market-pad {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .market-pad__btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border: 3px solid #4a3529;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .market-pad__btn small {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.68;
+    }
+
+    .market-pad__btn--yes {
+      background: #a9cb9b;
+      box-shadow:
+        3px 3px 0 rgba(74, 53, 41, 0.35),
+        0 0 0 1.5px #c9e2bc inset;
+      color: #22301c;
+    }
+
+    .market-pad__btn--no {
+      background: #eaa98a;
+      box-shadow:
+        3px 3px 0 rgba(74, 53, 41, 0.35),
+        0 0 0 1.5px #f7cbb4 inset;
+      color: #4a2013;
+    }
+
+    .market-pad__btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 rgba(74, 53, 41, 0.35);
+    }
+
+    .market-pad__btn:disabled {
+      filter: grayscale(0.4);
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .market-pad__hint {
+      margin: 0;
+      font-size: 13px;
+      color: rgba(90, 66, 52, 0.72);
+    }
+
+    .pad-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pad-icon {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 3px solid #4a3529;
+      border-radius: 8px;
+      background: #fcf2dc;
+      box-shadow: 2px 2px 0 rgba(74, 53, 41, 0.35);
+      color: #5a4132;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .pad-icon:active {
+      transform: translate(1px, 1px);
+    }
+
+    .pad-icon__svg {
+      width: 17px;
+      height: auto;
+    }
+
+    .pad-icon .pad-icon__svg--off {
+      display: none;
+    }
+
+    .pad-icon[data-on='false'] .pad-icon__svg--on {
+      display: none;
+    }
+
+    .pad-icon[data-on='false'] .pad-icon__svg--off {
+      display: block;
+    }
+
+    .market-ending__pic {
+      display: block;
+      margin: -6px auto 0;
+      width: 92px;
+      height: auto;
+      image-rendering: pixelated;
+    }
+
+    .item-card__pic {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      margin-bottom: 6px;
+    }
+
+    .market-items__title {
+      margin: 26px 0 10px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #5b4636;
+    }
+
+    .market-items {
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    }
+
+    @media (max-width: 640px) {
+      .market-pad__btn small {
+        display: none;
+      }
+    }
+  </style>
+</BaseLayout>

@@ -1,0 +1,214 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/game.css';
+import '../../styles/original-games.css';
+import { withBase, absoluteUrl } from '../../lib/site';
+
+const title = '캐리어 테트리스';
+const description =
+  '여행 전날 방바닥에 펼친 민트 캐리어에 짐 열두 개를 담는 90초 퍼즐. 다음 칸의 짐을 끌어다 6×4 칸에 맞추고 R로 돌려 빈틈없이 채우면 캐리어가 닫히고 여행이 시작돼요.';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'VideoGame',
+    name: title,
+    url: absoluteUrl('/play/packing/'),
+    description,
+    genre: ['퍼즐', '배치'],
+    gamePlatform: 'Web browser',
+    applicationCategory: 'Game',
+    operatingSystem: 'Any',
+    inLanguage: 'ko-KR',
+    isAccessibleForFree: true,
+    author: { '@type': 'Organization', name: '쿼구리', url: absoluteUrl('/') },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '홈', item: absoluteUrl('/') },
+      { '@type': 'ListItem', position: 2, name: '게임', item: absoluteUrl('/play/') },
+      { '@type': 'ListItem', position: 3, name: title, item: absoluteUrl('/play/packing/') },
+    ],
+  },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <div class="container game-page og-page og-v5">
+    <nav class="breadcrumb" aria-label="위치 경로">
+      <ol>
+        <li><a href={withBase('/')}>홈</a></li>
+        <li><a href={withBase('/play/')}>게임</a></li>
+        <li aria-current="page">{title}</li>
+      </ol>
+    </nav>
+
+    <header class="game-head">
+      <p class="section-label">mini game · 짐 싸기</p>
+      <h1 class="game-head__title">🧳 캐리어 테트리스</h1>
+      <p class="game-head__desc">
+        여행 전날 오후, 방바닥에 캐리어를 펼쳤어요. 니트 · 카메라 · 물병 · 목베개까지 열두 개.
+        우하단 <b>다음 칸</b>의 짐을 끌어다 <b>6×4 칸</b>에 맞추고, <b>R</b>로 돌려 가며 빈틈을
+        채우세요. 한 칸도 남기지 않고 다 채우면 캐리어가 닫히고 여행이 시작돼요.
+      </p>
+    </header>
+
+    <section class="game-stage" aria-label="캐리어 테트리스 게임">
+      <div class="game-canvas-wrap">
+        <canvas
+          class="game-canvas"
+          data-game-canvas
+          width="1280"
+          height="720"
+          tabindex="0"
+          aria-label="캐리어 테트리스 화면 — 햇살 드는 방바닥의 민트 캐리어와 짐 조각"
+        ></canvas>
+
+        <div class="game-overlay" data-game-overlay>
+          <div class="game-panel" data-game-panel="start">
+            <p class="game-panel__kicker">90초 · 짐 싸기 퍼즐</p>
+            <h2 class="game-panel__title">빈틈없이 싸야 여행이 즐겁지</h2>
+            <p class="game-panel__lede">
+              오른쪽 아래 <b>다음 칸</b>에 놓인 짐을 캐리어로 끌어다 놓으세요. 놓인 짐을 누르면 다시
+              뺄 수 있어요.
+            </p>
+            <ul class="game-panel__rules">
+              <li><span class="rule-num">1</span>짐을 <b>끌어다</b> 6×4 칸에 놓기</li>
+              <li><span class="rule-num">2</span><b>R</b> 또는 <b>돌리기</b>로 방향 바꾸기</li>
+              <li><span class="rule-num">3</span>열두 개를 다 채우면 클리어</li>
+            </ul>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-start>짐 싸기 시작</button>
+            <p class="game-panel__best">최고 점수 <strong data-start-best>0</strong>점 · 6×4 스물네 칸</p>
+          </div>
+
+          <div class="game-panel" data-game-panel="pause" hidden>
+            <p class="game-panel__kicker">일시정지</p>
+            <h2 class="game-panel__title">잠깐 앉아서 숨 고르기</h2>
+            <p class="game-panel__lede">캐리어는 도망가지 않아요.</p>
+            <div class="game-panel__actions">
+              <button class="btn btn--play" type="button" data-game-resume>계속하기</button>
+              <button class="btn game-panel__ghost" type="button" data-game-restart>처음부터</button>
+            </div>
+          </div>
+
+          <div class="game-panel" data-game-panel="clear" hidden>
+            <p class="game-panel__kicker">캐리어 닫힘</p>
+            <h2 class="game-panel__title">짐 싸기 완료!</h2>
+            <div class="game-result">
+              <div class="game-result__main">
+                <span>점수</span>
+                <strong data-final-score>0</strong>
+              </div>
+              <div class="game-result__grid">
+                <div><span>남은 시간</span><b data-final-time>0초</b></div>
+                <div><span>정답 보기</span><b data-final-hints>0번</b></div>
+                <div><span>최고 점수</span><b data-final-best>0</b></div>
+                <div><span>등급</span><b class="game-result__rank" data-final-rank>S</b></div>
+              </div>
+            </div>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-restart>한 번 더 싸기</button>
+            <p class="game-panel__best">여행 잘 다녀오세요 ✈️</p>
+          </div>
+
+          <div class="game-panel" data-game-panel="over" hidden>
+            <p class="game-panel__kicker">시간 초과</p>
+            <h2 class="game-panel__title">아직 반쯤 열려 있는 캐리어</h2>
+            <div class="game-result">
+              <div class="game-result__main">
+                <span>점수</span>
+                <strong data-final-score>0</strong>
+              </div>
+              <div class="game-result__grid">
+                <div><span>담은 짐</span><b data-final-packed>0/12</b></div>
+                <div><span>빈 칸</span><b data-final-empty>24칸</b></div>
+                <div><span>최고 점수</span><b data-final-best>0</b></div>
+                <div><span>등급</span><b class="game-result__rank" data-final-rank>C</b></div>
+              </div>
+            </div>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-restart>한 번 더 싸기</button>
+            <p class="game-panel__best">정답 보기를 쓰면 길이 보여요</p>
+          </div>
+        </div>
+
+        <p class="game-live" data-game-live aria-live="polite">짐 싸기 시작을 누르면 캐리어가 열려요.</p>
+      </div>
+
+      <div class="og-toolbar">
+        <button class="og-tool" type="button" data-og-rotate>돌리기 <small>R</small></button>
+        <button class="og-tool" type="button" data-og-hint>정답 보기 <small>−10초</small></button>
+        <button class="og-tool" type="button" data-game-pause>일시정지 <small>P</small></button>
+        <button class="og-tool" type="button" data-game-sound data-on="true" aria-pressed="true">소리 <small>M</small></button>
+        <p class="og-toolbar__hint">
+          짐을 끌어다 놓고, 놓인 짐을 누르면 다시 뺄 수 있어요.
+        </p>
+      </div>
+    </section>
+
+    <section class="game-info" aria-labelledby="packing-rules">
+      <div class="game-info__head">
+        <p class="section-label">how to pack</p>
+        <h2 class="game-info__title" id="packing-rules">빈틈없이 싸는 법</h2>
+      </div>
+
+      <div class="item-grid">
+        <article class="item-card item-card--gold">
+          <span class="item-card__mark" aria-hidden="true">🧩</span>
+          <h3>여섯 곱하기 넷</h3>
+          <p>스물네 칸을 열두 개의 짐으로 나눠 담아요. 큰 짐부터 자리를 잡으면 쉬워요.</p>
+        </article>
+        <article class="item-card item-card--special">
+          <span class="item-card__mark" aria-hidden="true">🔄</span>
+          <h3>돌리기</h3>
+          <p>물병은 세로로, 니트는 가로로. <b>R</b>을 누르면 조각이 90도씩 돌아가요.</p>
+        </article>
+        <article class="item-card">
+          <span class="item-card__mark" aria-hidden="true">↩️</span>
+          <h3>빼기</h3>
+          <p>놓인 짐을 누르면 다시 손에 들어와요. 빈틈이 생기면 하나씩 빼서 맞추세요.</p>
+        </article>
+        <article class="item-card item-card--bad">
+          <span class="item-card__mark" aria-hidden="true">💡</span>
+          <h3>정답 보기</h3>
+          <p>막히면 10초를 내고 정답을 2.5초 볼 수 있어요. 두 번까지 쓸 수 있습니다.</p>
+        </article>
+      </div>
+
+      <div class="game-info__split">
+        <div class="score-table">
+          <h3>점수</h3>
+          <ul>
+            <li><span>기본</span><b>800점</b></li>
+            <li><span>빠를수록</span><b>남은 1초당 6점</b></li>
+            <li><span>정답 보기</span><b>한 번에 80점</b></li>
+            <li><span>시간 초과</span><b>담은 짐 개수로만 계산</b></li>
+          </ul>
+        </div>
+        <div class="game-info__note">
+          <h3>이 게임에 대해</h3>
+          <p>
+            햇살 드는 방바닥과 민트색 캐리어, 손을 번쩍 든 쿼카를 v5 시안 그대로 담았어요. 짐은
+            전부 실제 여행 준비물 — 니트 · 카메라 · 목베개 · 물병 · 선글라스 · 밀짚모자 · 양말 · 책 ·
+            스카프 · 약통 · 귤 · 칫솔입니다.
+          </p>
+          <p>
+            최고 점수만 이 브라우저에 남고, 소리는 아래 단추로 끌 수 있어요.
+          </p>
+        </div>
+      </div>
+
+      <p class="game-back">
+        <a class="text-link" href={withBase('/play/')}>← 게임 목록으로</a>
+        <span class="game-back__sep" aria-hidden="true">·</span>
+        <a class="text-link" href={withBase('/play/shutter/')}>셔터찬스</a>
+        <span class="game-back__sep" aria-hidden="true">·</span>
+        <a class="text-link" href={withBase('/play/teahouse/')}>심야 찻집</a>
+      </p>
+    </section>
+  </div>
+
+  <script>
+    import '../../scripts/games/packing-game.js';
+  </script>
+</BaseLayout>

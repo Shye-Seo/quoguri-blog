@@ -1,0 +1,214 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/game.css';
+import '../../styles/original-games.css';
+import { withBase, absoluteUrl } from '../../lib/site';
+
+const title = '빈티지 디카 셔터찬스';
+const description =
+  '부산 영도 흰여울길 노을 골목에서 빈티지 디카로 다섯 피사체를 담는 75초 포토 게임. 뷰파인더 십자선에 피사체를 들이고 초점 링이 가득 차면 셔터를 누르세요. 별이 반짝이는 황금 순간에 찍으면 퍼펙트 사진이 돼요.';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'VideoGame',
+    name: title,
+    url: absoluteUrl('/play/shutter/'),
+    description,
+    genre: ['포토', '타이밍', '수집'],
+    gamePlatform: 'Web browser',
+    applicationCategory: 'Game',
+    operatingSystem: 'Any',
+    inLanguage: 'ko-KR',
+    isAccessibleForFree: true,
+    author: { '@type': 'Organization', name: '쿼구리', url: absoluteUrl('/') },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '홈', item: absoluteUrl('/') },
+      { '@type': 'ListItem', position: 2, name: '게임', item: absoluteUrl('/play/') },
+      { '@type': 'ListItem', position: 3, name: title, item: absoluteUrl('/play/shutter/') },
+    ],
+  },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <div class="container game-page og-page og-v5">
+    <nav class="breadcrumb" aria-label="위치 경로">
+      <ol>
+        <li><a href={withBase('/')}>홈</a></li>
+        <li><a href={withBase('/play/')}>게임</a></li>
+        <li aria-current="page">{title}</li>
+      </ol>
+    </nav>
+
+    <header class="game-head">
+      <p class="section-label">mini game · 노을 사진관</p>
+      <h1 class="game-head__title">📸 빈티지 디카 셔터찬스</h1>
+      <p class="game-head__desc">
+        영도 흰여울길, 해가 바다로 넘어가는 십 분. 크림색 뷰파인더 가운데 십자선에 오늘의 피사체를
+        들이고, 초점 링이 다 차면 <b>찰칵</b>. 피사체 위에 <b>별</b>이 반짝이는 순간에 찍으면
+        <b>★퍼펙트</b> 한 장이 남아요. 도감 다섯 칸을 채우면 오늘의 앨범이 완성됩니다.
+      </p>
+    </header>
+
+    <section class="game-stage" aria-label="빈티지 디카 셔터찬스 게임">
+      <div class="game-canvas-wrap">
+        <canvas
+          class="game-canvas"
+          data-game-canvas
+          width="1280"
+          height="720"
+          tabindex="0"
+          aria-label="빈티지 디카 셔터찬스 화면 — 흰여울길 노을 골목의 뷰파인더와 카메라를 든 쿼카"
+        ></canvas>
+
+        <div class="game-overlay" data-game-overlay>
+          <div class="game-panel" data-game-panel="start">
+            <p class="game-panel__kicker">75초 · 노을 사진관</p>
+            <h2 class="game-panel__title">셔터 찬스를 잡아라</h2>
+            <p class="game-panel__lede">
+              십자선에 피사체가 들어오면 초점 링이 차올라요. 링이 가득 찬 뒤 <b>화면을 누르면</b>
+              찰칵 — 별이 반짝이는 <b>황금 순간</b>에 찍으면 퍼펙트 사진이 됩니다.
+            </p>
+            <ul class="game-panel__rules">
+              <li><span class="rule-num">1</span>피사체를 뷰파인더 <b>십자선</b> 안에 두기</li>
+              <li><span class="rule-num">2</span>초점 링이 <b>가득 차면</b> 셔터</li>
+              <li><span class="rule-num">3</span>별이 뜬 <b>황금 순간</b>은 ★퍼펙트</li>
+            </ul>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-start>촬영 시작</button>
+            <p class="game-panel__best">최고 점수 <strong data-start-best>0</strong>점 · 도감 5칸을 채우면 클리어</p>
+          </div>
+
+          <div class="game-panel" data-game-panel="pause" hidden>
+            <p class="game-panel__kicker">일시정지</p>
+            <h2 class="game-panel__title">필름 갈아 끼우는 중</h2>
+            <p class="game-panel__lede">노을은 기다려 주지 않지만, 잠깐 쉬어도 괜찮아요.</p>
+            <div class="game-panel__actions">
+              <button class="btn btn--play" type="button" data-game-resume>계속하기</button>
+              <button class="btn game-panel__ghost" type="button" data-game-restart>처음부터</button>
+            </div>
+          </div>
+
+          <div class="game-panel" data-game-panel="clear" hidden>
+            <p class="game-panel__kicker">도감 완성</p>
+            <h2 class="game-panel__title">오늘의 노을 앨범</h2>
+            <div class="og-album-result" data-album-result></div>
+            <div class="game-result">
+              <div class="game-result__main">
+                <span>점수</span>
+                <strong data-final-score>0</strong>
+              </div>
+              <div class="game-result__grid">
+                <div><span>퍼펙트</span><b data-final-perfect>0장</b></div>
+                <div><span>남은 시간</span><b data-final-time>0초</b></div>
+                <div><span>최고 점수</span><b data-final-best>0</b></div>
+                <div><span>등급</span><b class="game-result__rank" data-final-rank>S</b></div>
+              </div>
+            </div>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-restart>한 번 더 찍기</button>
+            <p class="game-panel__best">사진은 저장되지 않고 이 화면에서만 남아요</p>
+          </div>
+
+          <div class="game-panel" data-game-panel="over" hidden>
+            <p class="game-panel__kicker">해가 졌다</p>
+            <h2 class="game-panel__title">오늘의 앨범</h2>
+            <div class="og-album-result" data-album-result></div>
+            <div class="game-result">
+              <div class="game-result__main">
+                <span>점수</span>
+                <strong data-final-score>0</strong>
+              </div>
+              <div class="game-result__grid">
+                <div><span>담은 피사체</span><b data-final-album>0/5</b></div>
+                <div><span>퍼펙트</span><b data-final-perfect>0장</b></div>
+                <div><span>최고 점수</span><b data-final-best>0</b></div>
+                <div><span>등급</span><b class="game-result__rank" data-final-rank>C</b></div>
+              </div>
+            </div>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-restart>한 번 더 찍기</button>
+            <p class="game-panel__best">놓친 피사체는 잠시 뒤 다시 나타나요</p>
+          </div>
+        </div>
+
+        <p class="game-live" data-game-live aria-live="polite">촬영 시작을 누르면 노을이 시작돼요.</p>
+      </div>
+
+      <div class="og-toolbar">
+        <button class="og-tool" type="button" data-game-pause>일시정지 <small>P</small></button>
+        <button class="og-tool" type="button" data-game-sound data-on="true" aria-pressed="true">소리 <small>M</small></button>
+        <p class="og-toolbar__hint">
+          화면을 누르거나 <kbd>Space</kbd> — 십자선에 피사체가 들어오면 초점이 차오릅니다.
+        </p>
+      </div>
+    </section>
+
+    <section class="game-info" aria-labelledby="shutter-rules">
+      <div class="game-info__head">
+        <p class="section-label">how to shoot</p>
+        <h2 class="game-info__title" id="shutter-rules">찰칵 잘 하는 법</h2>
+      </div>
+
+      <div class="item-grid">
+        <article class="item-card item-card--gold">
+          <span class="item-card__mark" aria-hidden="true">🎯</span>
+          <h3>십자선</h3>
+          <p>시안의 뷰파인더 가운데 십자선에 피사체가 들어오면 초점 링이 차올라요. 0.85초면 가득 찹니다.</p>
+        </article>
+        <article class="item-card item-card--special">
+          <span class="item-card__mark" aria-hidden="true">✨</span>
+          <h3>황금 순간</h3>
+          <p>피사체 위에 별이 반짝이는 1.5초 남짓. 그때 초점이 가득 차 있으면 ★퍼펙트예요.</p>
+        </article>
+        <article class="item-card">
+          <span class="item-card__mark" aria-hidden="true">📖</span>
+          <h3>도감 다섯 칸</h3>
+          <p>갈매기 · 물고기 · 돛단배 · 풍선 · 나비를 한 장씩 담으면 앨범이 완성돼요.</p>
+        </article>
+        <article class="item-card item-card--bad">
+          <span class="item-card__mark" aria-hidden="true">⏱️</span>
+          <h3>75초</h3>
+          <p>초점이 덜 찬 채 누르면 손떨림 사진이 되고, 피사체가 없으면 빈 화면이에요.</p>
+        </article>
+      </div>
+
+      <div class="game-info__split">
+        <div class="score-table">
+          <h3>점수</h3>
+          <ul>
+            <li><span>★ 퍼펙트</span><b>300점 × 연속 보너스</b></li>
+            <li><span>초점 가득</span><b>150점 × 연속 보너스</b></li>
+            <li><span>손떨림 사진</span><b>0점</b></li>
+            <li><span>도감 완성</span><b>남은 1초당 10점</b></li>
+          </ul>
+        </div>
+        <div class="game-info__note">
+          <h3>이 게임에 대해</h3>
+          <p>
+            부산 영도 흰여울길의 노을 골목과 카메라를 든 쿼카를 v5 시안 그대로 담았어요. 뷰파인더
+            안의 바다·담장·골목이 실제 배경이고, 피사체는 그 안에서 제 갈 길을 갑니다.
+          </p>
+          <p>
+            사진은 어디에도 저장되지 않고, 최고 점수만 이 브라우저에 남아요. 소리는 아래 단추로
+            끌 수 있습니다.
+          </p>
+        </div>
+      </div>
+
+      <p class="game-back">
+        <a class="text-link" href={withBase('/play/')}>← 게임 목록으로</a>
+        <span class="game-back__sep" aria-hidden="true">·</span>
+        <a class="text-link" href={withBase('/play/teahouse/')}>심야 찻집</a>
+        <span class="game-back__sep" aria-hidden="true">·</span>
+        <a class="text-link" href={withBase('/play/packing/')}>캐리어 테트리스</a>
+      </p>
+    </section>
+  </div>
+
+  <script>
+    import '../../scripts/games/shutter-game.js';
+  </script>
+</BaseLayout>

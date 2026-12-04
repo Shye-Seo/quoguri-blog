@@ -10,6 +10,7 @@ import { site } from '../config';
 import { absoluteUrl, asset, withBase } from '../lib/site';
 import { categoryOf, getPublishedPosts, readingMinutes, type Post } from '../lib/posts';
 import { gameList } from '../data/games';
+import { newGames } from '../data/play';
 import { pickSlugs, popularSlugs } from '../data/home';
 
 const posts = await getPublishedPosts();
@@ -160,7 +161,7 @@ const jsonLd = [
           <h2 id="games-title">직접 만든 게임</h2>
         </div>
         <div class="section-head__links">
-          <a class="text-link" href={withBase('/play/')}>새 미니 게임 3종 →</a>
+          <a class="text-link" href={withBase('/play/')}>새 미니 게임 {newGames.length}종 →</a>
           <a class="text-link" href={withBase('/game/')}>게임 전시관 →</a>
         </div>
       </div>
