@@ -1,16 +1,18 @@
 /**
- * 쿼구리 간식 가게 — /game/quoguri-snack-shop/
+ * 쿼구리 간식 가게 — /game/quoguri-snack-shop/  (업그레이드 v2)
  * ==========================================================
- * 손님의 주문표를 받아 재료를 순서대로 올리고, 불 조절 타이밍을 맞춰 내는
- * 타이쿤 · 타이밍 액션입니다. (슈의 라면가게 같은 조리 게임)
+ * upgrade-v1/upgrade-plan.md §5 + snack-upgrade.png 시안을 1:1로 옮긴 조리 게임입니다.
  *
- *  · 주문표: 2~4단계 재료를 순서대로 탭 (숫자 1~6)
- *  · 조리: 게이지가 초록 구간에 왔을 때 스페이스/탭
- *  · 콤보 · 피버 타임 · 단계별 난이도 · 웃긴 실수 반응
- *  · Web Audio 효과음·음악, 최고 점수는 이 브라우저에만 저장
+ *  · ① 반죽 붓기 → ② 주문 재료 토핑 → ③ 앞면 굽기(황금 구간 뒤집기)
+ *    ④ 뒷면 굽기(황금 구간 꺼내기) → ⑤ 접시에 담아 손님에게
+ *  · 팬은 Lv1 1개 → Lv2 2개 → Lv3 3개. 팬마다 온도가 따로 올라가서 번갈아 뒤집어야 합니다.
+ *  · 완성 요리는 upgrade-v1/sheet-dishes-12.png 에서 잘라 낸 스프라이트 12종(scripts/build-snack-dishes.py).
+ *    재료를 층층이 쌓던 예전 drawDish() 는 없앴습니다.
+ *  · 손님 6종 성격 · 콤보 5 피버(8초 점수 ×2, 불 느려짐) · 도감 12종(localStorage)
+ *
+ *  화면은 960×600 고정. 크림색 도트 카드(#FFF9EC / #6B4F45 3px) + Galmuri11.
  */
 import {
-  C,
   TAU,
   clamp,
   lerp,
@@ -21,53 +23,297 @@ import {
   easeOutBack,
   createView,
   toLogical,
-  star,
-  heart,
-  sparkle,
-  drawCritter,
-  drawIngredient,
-  INGREDIENTS,
   Particles,
   Floaters,
   SoundBoard,
   readNumber,
   writeNumber,
 } from './game-kit.js';
-import { loadArt, loadItems, drawItem, drawCover, drawSprite, drawGroundShadow, pixelPanel, pixelRect, pixelText, FONT_DOT } from './game-art.js';
+import {
+  assetUrl,
+  loadArt,
+  loadItems,
+  drawItem,
+  drawSprite,
+  pixelPanel,
+  pixelRect,
+  pixelText,
+  pixelStar,
+  pixelBall,
+} from './game-art.js';
 
 const W = 960;
 const H = 600;
 const BEST_KEY = 'quoguri-snack-best-v1';
 const SOUND_KEY = 'quoguri-snack-sound-v1';
+const BOOK_KEY = 'quoguri-snack-book-v1';
 
-const RECIPES = [
-  { name: '귤 생크림 빵', steps: ['tangerine', 'cream'], value: 120 },
-  { name: '버터 딸기 스콘', steps: ['butter', 'strawberry'], value: 130 },
-  { name: '초코 말차 쿠키', steps: ['choco', 'matcha'], value: 140 },
-  { name: '생크림 귤 샌드', steps: ['cream', 'tangerine'], value: 125 },
-  { name: '말차 귤 케이크', steps: ['matcha', 'tangerine', 'cream'], value: 175 },
-  { name: '딸기 버터 타르트', steps: ['butter', 'strawberry', 'cream'], value: 185 },
-  { name: '초코 딸기 컵케이크', steps: ['choco', 'strawberry', 'cream'], value: 195 },
-  { name: '귤 초코 브라우니', steps: ['butter', 'choco', 'tangerine'], value: 190 },
-  { name: '말차 딸기 케이크', steps: ['matcha', 'strawberry', 'cream', 'tangerine'], value: 250 },
-  { name: '초코 버터 귤 파이', steps: ['butter', 'choco', 'tangerine', 'cream'], value: 260 },
+/* ── 메뉴 12종 ─────────────────────────────────────────────
+ * sprite = sheet-dishes-12.png 에서 잘라 낸 파일 이름.
+ * steps  = 주문 카드에 적히는 재료 순서. 토핑은 이 순서대로 올려야 합니다.
+ */
+const MENU = [
+  {
+    id: 'tangerine-cream-bread',
+    name: '귤 생크림 빵',
+    steps: ['tangerine', 'cream'],
+    value: 140,
+    hint: '새콤달콤한 귤과 부드러운 생크림!',
+  },
+  {
+    id: 'butter-strawberry-scone',
+    name: '버터 딸기 스콘',
+    steps: ['butter', 'strawberry'],
+    value: 145,
+    hint: '고소한 버터에 딸기 한 조각!',
+  },
+  {
+    id: 'choco-matcha-cookie',
+    name: '초코 말차 쿠키',
+    steps: ['choco', 'matcha'],
+    value: 150,
+    hint: '쌉싸름한 말차와 진한 초코!',
+  },
+  {
+    id: 'cream-tangerine-sandwich',
+    name: '생크림 귤 샌드위치',
+    steps: ['cream', 'tangerine'],
+    value: 135,
+    hint: '생크림 먼저, 귤은 그다음!',
+  },
+  {
+    id: 'matcha-tangerine-cake',
+    name: '말차 귤 케이크',
+    steps: ['matcha', 'tangerine', 'cream'],
+    value: 210,
+    hint: '말차 시트 사이로 귤이 콕콕!',
+  },
+  {
+    id: 'strawberry-butter-tart',
+    name: '딸기 버터 타르트',
+    steps: ['strawberry', 'butter', 'cream'],
+    value: 220,
+    hint: '바삭한 타르트에 딸기 듬뿍!',
+  },
+  {
+    id: 'golden-croissant',
+    name: '크루아상',
+    steps: ['butter'],
+    value: 130,
+    hint: '버터 향 가득, 겉바속촉!',
+  },
+  {
+    id: 'macaron-set',
+    name: '마카롱 세트',
+    steps: ['strawberry', 'cream'],
+    value: 165,
+    hint: '딸기맛 마카롱 하나 더!',
+  },
+  {
+    id: 'caramel-pudding',
+    name: '카라멜 푸딩',
+    steps: ['cream', 'butter'],
+    value: 160,
+    hint: '달콤한 카라멜에 부드러운 생크림!',
+  },
+  {
+    id: 'maple-pancake-stack',
+    name: '팬케이크',
+    steps: ['butter', 'choco'],
+    value: 175,
+    hint: '초코 시럽 듬뿍 팬케이크!',
+  },
+  {
+    id: 'golden-bread',
+    name: '황금특제빵',
+    steps: [],
+    value: 260,
+    hint: '겉은 노릇, 속은 촉촉!',
+    secret: true,
+  },
+  {
+    id: 'burnt-bread',
+    name: '탄 빵',
+    steps: [],
+    value: 0,
+    hint: '아… 이건 버려야 해요.',
+    secret: true,
+  },
 ];
 
+const MENU_BY_ID = Object.fromEntries(MENU.map((dish) => [dish.id, dish]));
+const ORDERABLE = MENU.filter((dish) => !dish.secret);
+
+const INGREDIENT_INFO = {
+  tangerine: { label: '귤', color: '#F89A4B', dark: '#D8702A' },
+  cream: { label: '생크림', color: '#FFF3DE', dark: '#E3C9A6' },
+  matcha: { label: '말차', color: '#9DBB87', dark: '#6E8F5C' },
+  strawberry: { label: '딸기', color: '#E86A7B', dark: '#B94B5C' },
+  butter: { label: '버터', color: '#FFD98E', dark: '#D9A63E' },
+  choco: { label: '초코', color: '#8B5E4A', dark: '#5D3A2B' },
+};
+
+/* ── 손님 6종 성격 ─────────────────────────────────────────
+ * patience : 인내심 배수 (보라 20% 짧음 · 곰돌이 김)
+ * tip      : 팁 배수 (곰돌이 적음)
+ */
 const CUSTOMERS = [
-  { name: '몽실 쿼카', kind: 'quokka', tint: null, hat: null, scarf: null, lines: ['오늘도 왔어요!', '따끈한 거 주세요'] },
-  { name: '보라 쿼카', kind: 'quokka', tint: '#F0E4FA', hat: 'bow', scarf: '#E3D2F6', lines: ['디저트 하나요~', '달콤한 걸로!'] },
-  { name: '토순이', kind: 'bunny', tint: '#FDF2F4', hat: null, scarf: '#F6B8C2', lines: ['오늘 기분 최고예요', '빵 냄새 좋다!'] },
-  { name: '나비', kind: 'cat', tint: '#F7E3C8', hat: null, scarf: '#BFE3CF', lines: ['냐옹, 하나 주세요', '귤 들어간 거!'] },
-  { name: '곰돌이', kind: 'bear', tint: '#EED9C4', hat: 'beanie', scarf: '#D8C7F2', lines: ['출근 전에 하나!', '포장 말고요'] },
-  { name: '꽃쿼카', kind: 'quokka', tint: '#F6E3CE', hat: 'flower', scarf: null, lines: ['오늘도 화이팅!', '여기 간식 최고'] },
+  {
+    id: 'mongshil',
+    name: '몽실 쿼카',
+    kind: 'quokka',
+    mark: '#F6C9A8',
+    patience: 1,
+    tip: 1,
+    lines: ['오늘도 왔어요!', '따끈한 거 주세요'],
+    trait: '기본 손님',
+  },
+  {
+    id: 'bora',
+    name: '보라 쿼카',
+    kind: 'quokka',
+    mark: '#C9A8E8',
+    patience: 0.8,
+    tip: 1,
+    lines: ['빨리요, 바빠요!', '디저트 하나요~'],
+    trait: '인내심이 20% 짧아요',
+  },
+  {
+    id: 'tosuni',
+    name: '토순이',
+    kind: 'bunny',
+    mark: '#F6B8C2',
+    patience: 1,
+    tip: 1.15,
+    lines: ['덤으로 하나 더!', '빵 냄새 좋다!'],
+    trait: '서빙하면 팁을 더 줘요',
+  },
+  {
+    id: 'navi',
+    name: '나비',
+    kind: 'cat',
+    mark: '#8FC7AE',
+    patience: 1,
+    tip: 1,
+    lines: ['냐옹, 탄 건 싫어요', '귤 들어간 거!'],
+    trait: '살짝 탄 것도 싫어해요',
+  },
+  {
+    id: 'gomdori',
+    name: '곰돌이',
+    kind: 'bear',
+    mark: '#C7B2E8',
+    patience: 1.35,
+    tip: 0.85,
+    lines: ['천천히 주세요', '포장 말고요'],
+    trait: '인내심은 길지만 팁이 적어요',
+  },
+  {
+    id: 'kkot',
+    name: '꽃쿼카',
+    kind: 'quokka',
+    mark: '#F2A7C3',
+    patience: 1,
+    tip: 1.05,
+    lines: ['오늘도 화이팅!', '여기 간식 최고'],
+    trait: '완벽 서빙이면 콤보 +2',
+  },
 ];
+
+/* ── 무대 좌표 (960×600) ───────────────────────────────────
+ * 배경 shop-bg.jpg 의 카운터 윗면(y≈466)에 팬을 놓고, 그 아래 앞면에 게이지를 답니다.
+ */
+/* ── 화면 배치 ──────────────────────────────────────────────
+ * 시안(snack-upgrade.png)의 비율을 960×600으로 옮긴 값입니다.
+ *   · 카운터 윗면 y 474~562, 앞쪽 모서리 562~576, 앞판 576~600
+ *   · 카운터 윗선(474)이 손님·셰프의 허리를 가리는 경계입니다.
+ */
+const COUNTER = { back: 474, surface: 562, lip: 576 };
+
+const LAYOUT = {
+  score: { x: 16, y: 16, w: 132, h: 168 },
+  hearts: { x: 30, y: 198, gap: 28, size: 16 },
+  order: { x: 600, y: 14, w: 324, h: 242 },
+  patience: { x: 606, y: 268, w: 110, h: 12 },
+  book: { x: 16, y: 578, w: 104, h: 20 },
+  toast: { x: 372, y: 36 },
+  chef: { x: 302, feet: 493, height: 288 },
+  dough: { x: 50, y: 516, w: 74, h: 58 },
+  tray: { x: 96, y: 494 },
+  pans: [
+    { x: 288, y: 500 },
+    { x: 446, y: 497 },
+    { x: 592, y: 495 },
+  ],
+  gauge: { w: 98, h: 10, y: 540 },
+  plate: { x: 742, y: 518 },
+  customer: { x: 808, feet: 520, height: 240 },
+};
+
+/** 무쇠 팬 스프라이트(snack-v2/pan-empty.png) — 213×147, 앵커(0.448, 0.42) */
+const PAN_ART = { w: 146, ax: 0.448, ay: 0.42 };
+// 팬을 비스듬히 내려다보는 시점 — 요리를 세로로 살짝 눌러 팬 안에 앉힙니다
+const FOOD_FLATTEN = 0.86;
+const TILE = { w: 40, h: 40, gap: 8 };
+
+/* ── 작은 도구 ────────────────────────────────────────────── */
+
+const loadImage = (src) =>
+  new Promise((resolve) => {
+    if (typeof Image === 'undefined') {
+      resolve(null);
+      return;
+    }
+    const image = new Image();
+    image.decoding = 'async';
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = src;
+  });
+
+const dishSpritePath = (id) => assetUrl(`game-assets/snack-v2/dish-${id}.png`);
+
+const loadDishSprites = () =>
+  Promise.all(MENU.map((dish) => loadImage(dishSpritePath(dish.id)))).then((images) =>
+    Object.fromEntries(MENU.map((dish, index) => [dish.id, images[index]]))
+  );
+
+const readBook = () => {
+  try {
+    const raw = localStorage.getItem(BOOK_KEY);
+    if (!raw) return [];
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? list.filter((id) => MENU_BY_ID[id]) : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeBook = (list) => {
+  try {
+    localStorage.setItem(BOOK_KEY, JSON.stringify(list));
+  } catch {
+    /* 저장할 수 없어도 게임은 계속됩니다 */
+  }
+};
+
+const shuffle = (list) => {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
+
+/* ── 게임 ─────────────────────────────────────────────────── */
 
 function initShop(canvas) {
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const view = createView(canvas, W, H);
   const ctx = view.ctx;
   const sound = new SoundBoard(SOUND_KEY);
-  const particles = new Particles();
+  const particles = new Particles(380);
   const floaters = new Floaters();
 
   const $ = (selector) => document.querySelector(selector);
@@ -79,6 +325,7 @@ function initShop(canvas) {
       start: $('[data-game-panel="start"]'),
       over: $('[data-game-panel="over"]'),
       pause: $('[data-game-panel="pause"]'),
+      book: $('[data-game-panel="book"]'),
     },
     start: $('[data-game-start]'),
     restart: $$('[data-game-restart]'),
@@ -86,24 +333,27 @@ function initShop(canvas) {
     sound: $('[data-game-sound]'),
     pause: $('[data-game-pause]'),
     score: $('[data-hud-score]'),
-    best: $('[data-hud-best]'),
     combo: $('[data-hud-combo]'),
     comboWrap: $('[data-hud-combo-wrap]'),
     hearts: $$('[data-heart]'),
-    feverFill: $('[data-hud-fever-fill]'),
-    fever: $('[data-hud-fever]'),
+    heartsWrap: $('[data-hearts-wrap]'),
     live: $('[data-game-live]'),
     finalScore: $('[data-final-score]'),
     finalBest: $('[data-final-best]'),
     finalCombo: $('[data-final-combo]'),
     finalServed: $('[data-final-served]'),
     finalRank: $('[data-final-rank]'),
+    finalBook: $('[data-final-book]'),
     startBest: $('[data-start-best]'),
-    floatCount: $('[data-float-count]'),
+    bookGrid: $('[data-book-grid]'),
+    bookCount: $$('[data-book-count]'),
+    bookOpen: $$('[data-game-book]'),
+    bookClose: $$('[data-game-book-close]'),
   };
 
   const state = {
     phase: 'title',
+    prevPhase: null,
     time: 0,
     score: 0,
     best: readNumber(BEST_KEY, 0),
@@ -114,44 +364,54 @@ function initShop(canvas) {
     level: 1,
     fever: 0,
     feverTime: 0,
-    feverPulse: 0,
     shake: 0,
     flash: 0,
     customer: null,
-    ticket: null,
-    timing: null,
-    chefMood: null,
-    spawnTimer: 0,
-    levelBanner: 0,
+    order: null,
+    pans: [],
+    plate: [],
+    flying: [],
     banner: null,
-    serve: null,
-    chefWave: 0,
-    idleCustomer: null,
-    hoverJar: -1,
+    hint: '',
+    hintT: 0,
+    toast: null,
+    spawnTimer: 0,
+    hoverPan: -1,
+    hoverTile: -1,
+    hoverDough: false,
+    hoverPlate: false,
+    hoverBook: false,
+    book: readBook(),
+    bookNew: [],
+    sizzleT: 0,
     blink: 0,
-    plateWobble: 0,
-    nextBlink: 2.4,
-    sparkleRain: 0,
+    nextBlink: 2,
+    chefMood: null,
+    levelBanner: 0,
+    stats: { perfect: 0, golden: 0, burnt: 0 },
   };
 
-  /* ── HUD ──────────────────────────────────────────────── */
+  /* ── HUD(HTML 쪽 값) ──────────────────────────────────── */
 
   const syncHud = () => {
     if (ui.score) ui.score.textContent = state.score.toLocaleString('ko-KR');
-    if (ui.best) ui.best.textContent = state.best.toLocaleString('ko-KR');
     if (ui.combo) ui.combo.textContent = String(state.combo);
-    if (ui.comboWrap) ui.comboWrap.classList.toggle('is-live', state.combo >= 2);
-    if (ui.comboWrap) ui.comboWrap.classList.toggle('is-hot', state.combo >= 5);
+    if (ui.comboWrap) {
+      ui.comboWrap.classList.toggle('is-live', state.combo >= 2);
+      ui.comboWrap.classList.toggle('is-hot', state.combo >= 5);
+    }
     ui.hearts.forEach((node) => node.classList.toggle('is-lost', Number(node.dataset.heart) >= state.hearts));
-    const feverRatio = state.feverTime > 0 ? state.feverTime / 8 : state.fever / 100;
-    if (ui.feverFill) ui.feverFill.style.width = `${clamp(feverRatio) * 100}%`;
-    if (ui.fever) ui.fever.classList.toggle('is-active', state.feverTime > 0);
+    if (ui.heartsWrap) ui.heartsWrap.setAttribute('aria-label', `남은 하트 ${state.hearts}개`);
     if (ui.sound) {
       const on = !sound.muted;
       ui.sound.dataset.on = String(on);
       ui.sound.setAttribute('aria-pressed', String(on));
       ui.sound.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
     }
+    const count = `${state.book.length}/${MENU.length}`;
+    ui.bookCount.forEach((node) => {
+      node.textContent = count;
+    });
   };
 
   const announce = (text) => {
@@ -166,22 +426,168 @@ function initShop(canvas) {
     });
   };
 
-  /* ── 흐름 ─────────────────────────────────────────────── */
+  /* ── 도감 ─────────────────────────────────────────────── */
 
-  const pickRecipe = (level) => {
-    let steps;
-    if (level <= 1) steps = 2;
-    else if (level === 2) steps = chance(0.35) ? 3 : 2;
-    else if (level === 3) steps = 3;
-    else if (level === 4) steps = chance(0.5) ? 4 : 3;
-    else steps = chance(0.55) ? 4 : 3;
-    const pool = RECIPES.filter((recipe) => recipe.steps.length === steps);
-    return pick(pool);
+  const renderBook = () => {
+    if (!ui.bookGrid) return;
+    ui.bookGrid.innerHTML = MENU.map((dish) => {
+      const owned = state.book.includes(dish.id);
+      const fresh = state.bookNew.includes(dish.id);
+      const steps =
+        dish.id === 'burnt-bread'
+          ? '태워 버린 빵'
+          : dish.id === 'golden-bread'
+            ? '완벽한 양면 굽기'
+            : dish.steps.map((id) => INGREDIENT_INFO[id]?.label ?? '').join(' + ');
+      return `
+        <li class="snack-book__card${owned ? ' is-owned' : ''}${fresh ? ' is-new' : ''}">
+          <span class="snack-book__art">
+            <img src="${dishSpritePath(dish.id)}" alt="" width="72" height="72" loading="lazy" decoding="async" />
+          </span>
+          <span class="snack-book__name">${owned ? dish.name : '???'}</span>
+          <span class="snack-book__meta">${owned ? steps : '아직 못 만들어요'}</span>
+        </li>`;
+    }).join('');
   };
 
-  const patienceFor = (level) => Math.max(7.6, 15.5 - (level - 1) * 1.15);
+  const openBook = () => {
+    if (state.phase === 'book') return;
+    state.prevPhase = state.phase;
+    state.phase = 'book';
+    if (state.prevPhase === 'playing') sound.stopMusic();
+    renderBook();
+    showPanel('book');
+    announce(`도감이에요. ${MENU.length}종 중 ${state.book.length}종을 모았어요.`);
+  };
+
+  const closeBook = () => {
+    if (state.phase !== 'book') return;
+    const back = state.prevPhase ?? 'title';
+    state.phase = back;
+    if (back === 'playing') {
+      showPanel(null);
+      sound.startMusic('shop');
+      sound.setRate(state.feverTime > 0 ? 1.16 : 1);
+    } else if (back === 'over' || back === 'paused') {
+      showPanel(back);
+    } else {
+      state.phase = 'title';
+      showPanel('start');
+    }
+    announce('도감을 닫았어요.');
+  };
+
+  const rememberDish = (id) => {
+    if (!MENU_BY_ID[id]) return;
+    if (state.book.includes(id)) return;
+    state.book.push(id);
+    state.bookNew.push(id);
+    writeBook(state.book);
+    syncHud();
+    floaters.add('도감 +1', W / 2, 246, { color: '#C08A3E', size: 18 });
+  };
+
+  /* ── 팬 ───────────────────────────────────────────────── */
+
+  const panCount = () => Math.min(3, state.level);
+
+  const makePan = (i) => ({
+    i,
+    x: LAYOUT.pans[i].x,
+    y: LAYOUT.pans[i].y,
+    state: 'idle',
+    temp: 0,
+    side: 'front',
+    dishId: null,
+    steps: [],
+    stepIndex: 0,
+    front: 0,
+    back: 0,
+    quality: null,
+    golden: false,
+    popT: 0,
+    wobble: 0,
+    flipT: 0,
+    sizzle: 0,
+    smoke: 0,
+  });
+
+  const resetPans = () => {
+    state.pans = [0, 1, 2].map(makePan);
+  };
+
+  const bakeTime = () => 2.6 * (state.feverTime > 0 ? 1.18 : 1) * (reduceMotion ? 1.08 : 1);
+
+  const goldenZone = (side) => {
+    const base = state.level <= 1 ? 16 : state.level === 2 ? 13 : 11;
+    const w = base * (reduceMotion ? 1.2 : 1);
+    const center = side === 'front' ? 70 : 67.5;
+    return { lo: center - w / 2, hi: center + w / 2 };
+  };
+
+  const sideScore = (result) => (result === 'perfect' ? 2 : result === 'slight' || result === 'under' ? 1 : 0);
+
+  const floaterAt = (text, x, y, color, size = 22) => floaters.add(text, x, y, { color, size });
+  /** 판정 문구는 상단 한 줄 토스트로만 — 팬 위에서 글자가 겹치지 않게 */
+  const toastFor = (text, color, life = 1.15) => {
+    state.toast = { text, color, t: life };
+  };
+
+  const setHint = (text, life = 2.4) => {
+    state.hint = text;
+    state.hintT = life;
+  };
+
+  const chefSay = (expr, time = 1.1) => {
+    state.chefMood = { expr, t: time };
+  };
+
+  /* ── 주문 ─────────────────────────────────────────────── */
+
+  const pickDish = (level) => {
+    const size = level <= 1 ? (chance(0.4) ? 2 : 1) : level === 2 ? 2 : chance(0.5) ? 3 : 2;
+    const pool = ORDERABLE.filter((dish) => dish.steps.length === size);
+    return pick(pool.length ? pool : ORDERABLE);
+  };
+
+  const pickQty = (level) => {
+    if (level <= 1) return 1;
+    if (level === 2) return chance(0.4) ? 2 : 1;
+    if (level === 3) return chance(0.35) ? 3 : 2;
+    return chance(0.6) ? 3 : 2;
+  };
+
+  const spawnCustomer = () => {
+    const base = pick(CUSTOMERS);
+    const dish = pickDish(state.level);
+    const qty = Math.min(panCount(), pickQty(state.level));
+    const patience = Math.max(10, (11.5 + qty * 4.6 - (state.level - 1) * 0.9) * base.patience);
+    state.customer = {
+      ...base,
+      x: 1070,
+      state: 'walk',
+      timer: 0,
+      blink: 0,
+      expr: 'happy',
+      patience,
+      max: patience,
+      line: pick(base.lines),
+    };
+    state.order = {
+      dish,
+      qty,
+      served: 0,
+      tray: shuffle(dish.steps),
+    };
+    state.plate = [];
+    setHint(`${base.name}: ${dish.name}${qty > 1 ? ` ${qty}개` : ''} 주문이에요!`, 2.6);
+    announce(`${base.name} 손님이 ${dish.name}${qty > 1 ? ` ${qty}개를` : '을'} 주문했어요. ${base.trait}.`);
+  };
+
+  /* ── 흐름 ─────────────────────────────────────────────── */
 
   const resetRun = () => {
+    state.time = 0;
     state.score = 0;
     state.combo = 0;
     state.maxCombo = 0;
@@ -193,15 +599,17 @@ function initShop(canvas) {
     state.shake = 0;
     state.flash = 0;
     state.customer = null;
-    state.ticket = null;
-    state.timing = null;
-    state.serve = null;
-    state.chefMood = null;
+    state.order = null;
+    state.plate = [];
+    state.flying = [];
     state.banner = null;
-    state.spawnTimer = 0.55;
-    state.time = 0;
+    state.spawnTimer = 0.6;
+    state.bookNew = [];
+    state.stats = { perfect: 0, golden: 0, burnt: 0 };
+    state.hoverPan = -1;
+    state.hoverTile = -1;
     state.levelBanner = 0;
-    state.sparkleRain = 0;
+    resetPans();
     particles.reset();
     floaters.reset();
     syncHud();
@@ -209,286 +617,513 @@ function initShop(canvas) {
 
   const startRun = () => {
     sound.unlock();
-    sound.startMusic('shop');
-    sound.setRate(1);
+    sound.click();
     resetRun();
     state.phase = 'playing';
     showPanel(null);
-    announce('영업을 시작합니다. 주문표에 적힌 순서대로 재료를 올려 주세요.');
+    sound.startMusic('shop');
+    sound.setRate(1);
+    setHint('빈 팬을 눌러 반죽을 부어요', 3.2);
+    announce('영업을 시작해요. 빈 팬을 눌러 반죽을 붓고, 주문 재료를 순서대로 올린 뒤 노란 구간에서 뒤집어요.');
+  };
+
+  const rankOf = (score) => {
+    if (score >= 5000) return 'S';
+    if (score >= 3400) return 'A';
+    if (score >= 2000) return 'B';
+    if (score >= 900) return 'C';
+    return 'D';
   };
 
   const gameOver = () => {
     state.phase = 'over';
-    state.timing = null;
     sound.stopMusic();
     sound.plop();
     if (state.score > state.best) {
       state.best = state.score;
       writeNumber(BEST_KEY, state.best);
     }
-    const rank =
-      state.score >= 5200 ? 'S' : state.score >= 3600 ? 'A' : state.score >= 2200 ? 'B' : state.score >= 900 ? 'C' : 'D';
     if (ui.finalScore) ui.finalScore.textContent = state.score.toLocaleString('ko-KR');
     if (ui.finalBest) ui.finalBest.textContent = state.best.toLocaleString('ko-KR');
     if (ui.finalCombo) ui.finalCombo.textContent = String(state.maxCombo);
     if (ui.finalServed) ui.finalServed.textContent = String(state.served);
-    if (ui.finalRank) ui.finalRank.textContent = rank;
+    if (ui.finalRank) ui.finalRank.textContent = rankOf(state.score);
+    if (ui.finalBook) ui.finalBook.textContent = `${state.book.length}/${MENU.length}`;
     syncHud();
     showPanel('over');
     announce(`영업 종료! ${state.score}점, 손님 ${state.served}명을 모셨어요.`);
   };
 
-  const spawnCustomer = () => {
-    const base = pick(CUSTOMERS);
-    const recipe = pickRecipe(state.level);
-    const patience = patienceFor(state.level);
-    state.customer = {
-      ...base,
-      x: 1080,
-      expr: 'happy',
-      state: 'walk',
-      timer: 0,
-      bob: 0,
-      line: pick(base.lines),
-      blink: 0,
-    };
-    state.ticket = {
-      recipe,
-      index: 0,
-      added: [],
-      patience,
-      max: patience,
-      quality: null,
-      resultAt: 0,
-    };
-    state.timing = null;
-    announce(`손님: ${recipe.name} 주문이 들어왔어요.`);
+  const pause = () => {
+    if (state.phase !== 'playing') return;
+    state.phase = 'paused';
+    showPanel('pause');
+    sound.stopMusic();
   };
 
-  const chefSay = (expr, time = 1.1) => {
-    state.chefMood = { expr, t: time };
+  const resume = () => {
+    if (state.phase !== 'paused') return;
+    state.phase = 'playing';
+    showPanel(null);
+    sound.startMusic('shop');
+    sound.setRate(state.feverTime > 0 ? 1.16 : 1);
   };
 
-  const chefExpr = () => {
-    if (state.chefMood) return state.chefMood.expr;
-    if (state.feverTime > 0) return 'joy';
-    if (state.timing) return 'focus';
-    if (state.ticket && state.ticket.patience / state.ticket.max < 0.32) return 'panic';
-    return 'happy';
+  const togglePause = () => {
+    if (state.phase === 'playing') pause();
+    else if (state.phase === 'paused') resume();
+  };
+
+  const toggleSound = () => {
+    sound.unlock();
+    sound.setMuted(!sound.muted);
+    if (!sound.muted && state.phase === 'playing') sound.startMusic('shop');
+    syncHud();
+  };
+
+  /* ── 반죽 · 토핑 ──────────────────────────────────────── */
+
+  const activeDoughPan = () => state.pans.find((pan) => pan.i < panCount() && pan.state === 'dough');
+
+  const startFront = (pan) => {
+    pan.state = 'bakeFront';
+    pan.side = 'front';
+    pan.temp = 0;
+    pan.wobble = 1;
+    setHint('노란 구간에서 팬을 눌러 뒤집어요', 2.4);
+    announce('앞면을 굽고 있어요. 노란 구간에서 팬을 누르면 뒤집혀요.');
+  };
+
+  const pourDough = (index) => {
+    if (state.phase !== 'playing' || !state.order) return false;
+    const pan =
+      index >= 0 ? state.pans[index] : state.pans.find((item) => item.i < panCount() && item.state === 'idle');
+    if (!pan || pan.i >= panCount()) return false;
+    if (pan.state === 'burnt') {
+      setHint('탄 팬은 먼저 버려야 해요', 2);
+      chefSay('panic', 0.8);
+      return false;
+    }
+    if (pan.state !== 'idle') {
+      if (pan.state === 'dough') setHint('토핑을 올려 주세요', 1.6);
+      return false;
+    }
+    pan.state = 'dough';
+    pan.dishId = state.order.dish.id;
+    pan.steps = [...state.order.dish.steps];
+    pan.stepIndex = 0;
+    pan.front = 0;
+    pan.back = 0;
+    pan.quality = null;
+    pan.golden = false;
+    pan.temp = 0;
+    pan.wobble = 1;
+    pan.flipT = 0;
+    pan.popT = 0;
+    sound.plop();
+    particles.burst(pan.x, pan.y - 4, {
+      count: 6,
+      colors: ['#F6E4BE', '#FFF3DC', '#E2C79A'],
+      speed: 80,
+      size: 3,
+      kind: 'confetti',
+      gravity: 420,
+      life: 0.45,
+    });
+    if (pan.steps.length === 0) startFront(pan);
+    else setHint('주문 재료를 순서대로 올려요', 2);
+    return true;
+  };
+
+  /** 토핑 타일 선택 — 테스트와 키보드가 같은 함수를 부릅니다. */
+  const chooseIngredient = (id) => {
+    if (state.phase !== 'playing' || !state.order) return false;
+    const pan = activeDoughPan();
+    if (!pan) {
+      if (state.order.dish.steps.length) {
+        if (state.customer?.state === 'wait') {
+          state.customer.patience = Math.max(0.2, state.customer.patience - 1);
+        }
+        setHint('반죽 먼저! 빈 팬을 눌러요', 1.8);
+        chefSay('panic', 0.7);
+        sound.splat();
+      }
+      return false;
+    }
+    const want = pan.steps[pan.stepIndex];
+    if (id !== want) {
+      if (state.customer?.state === 'wait') {
+        state.customer.patience = Math.max(0.2, state.customer.patience - 1);
+      }
+      pan.wobble = 0.6;
+      state.shake = 0.7;
+      sound.splat();
+      toastFor('순서가 달라요!', '#C2554C');
+      setHint('주문 카드의 순서를 확인해요', 1.8);
+      announce('토핑 순서가 달라요. 주문 카드를 확인해 주세요.');
+      return false;
+    }
+
+    pan.stepIndex += 1;
+    pan.wobble = 0.5;
+    sound.pop();
+    const info = INGREDIENT_INFO[id];
+    particles.burst(pan.x + rand(-12, 12), pan.y - 10, {
+      count: 5,
+      colors: [info.color, '#FFF6E4'],
+      speed: 100,
+      size: 3.2,
+      kind: 'confetti',
+      gravity: 320,
+      life: 0.45,
+    });
+    if (pan.stepIndex >= pan.steps.length) startFront(pan);
+    return true;
+  };
+
+  /* ── 굽기 판정 ───────────────────────────────────────── */
+
+  const burnPan = (pan) => {
+    if (pan.state !== 'bakeFront' && pan.state !== 'bakeBack') return;
+    pan.state = 'burnt';
+    pan.temp = 100;
+    pan.smoke = 1;
+    pan.wobble = 1;
+    state.combo = 0;
+    syncHud();
+    rememberDish('burnt-bread');
+    state.stats.burnt += 1;
+    sound.miss();
+    sound.noise(0.3, { gain: 0.07, frequency: 700 });
+    state.shake = 1;
+    chefSay('panic', 1.2);
+    toastFor('탔어요!', '#8C4A22', 1.4);
+    setHint('탄 팬을 눌러 버리면 다시 쓸 수 있어요', 2.6);
+    announce('빵이 탔어요. 탄 팬을 눌러 버려야 다시 쓸 수 있어요.');
+    for (let i = 0; i < 7; i += 1) {
+      particles.add({
+        x: pan.x + rand(-24, 24),
+        y: pan.y - rand(4, 22),
+        vx: rand(-26, 26),
+        vy: rand(-80, -30),
+        gravity: -18,
+        size: rand(2.4, 4.2),
+        kind: 'confetti',
+        color: pick(['#5E534C', '#7A6E66', '#423A34']),
+        life: rand(0.7, 1.2),
+        drag: 0.96,
+      });
+    }
+  };
+
+  const finishDish = (pan) => {
+    if (sideScore(pan.front) <= 0 || sideScore(pan.back) <= 0) {
+      pan.state = 'bakeBack';
+      burnPan(pan);
+      return;
+    }
+    const bothPerfect = sideScore(pan.front) === 2 && sideScore(pan.back) === 2;
+    pan.state = 'done';
+    pan.popT = 0;
+    if (bothPerfect) {
+      pan.dishId = 'golden-bread';
+      pan.quality = 'perfect';
+      pan.golden = true;
+      rememberDish('golden-bread');
+      state.stats.golden += 1;
+      state.stats.perfect += 1;
+      sound.perfect();
+      chefSay('joy', 1.3);
+      toastFor('황금특제빵!', '#D9962F', 1.8);
+      particles.burst(pan.x, pan.y - 22, {
+        count: 9,
+        colors: ['#FFD25E', '#FFE9A6', '#FFFDF7'],
+        speed: 130,
+        size: 3.4,
+        gravity: 70,
+        kind: 'star',
+      });
+      state.flash = 0.5;
+    } else {
+      pan.quality = 'slight';
+      rememberDish(pan.dishId);
+      sound.good();
+      chefSay('sad', 1);
+      toastFor('살짝 탔지만 완성!', '#B26A4E', 1.4);
+    }
+    setHint('완성! 팬을 눌러 접시에 담아요', 2.4);
+    announce(bothPerfect ? '완벽한 양면 굽기! 황금특제빵이 나왔어요.' : '요리가 완성됐어요. 팬을 눌러 접시에 담아요.');
+  };
+
+  /** 팬을 눌렀을 때의 판정 — 앞면이면 뒤집기, 뒷면이면 꺼내기. */
+  const lockTiming = (pan) => {
+    if (!pan || (pan.state !== 'bakeFront' && pan.state !== 'bakeBack')) return null;
+    const zone = goldenZone(pan.side);
+    const temp = pan.temp;
+    let result;
+    if (temp >= zone.lo && temp <= zone.hi) result = 'perfect';
+    else if (temp < zone.lo - 24) result = 'under';
+    else result = 'slight';
+
+    if (pan.side === 'front') {
+      pan.front = result;
+      sound.noise(0.12, { gain: 0.06, frequency: 2600 });
+      sound.tone(result === 'perfect' ? 620 : 420, 0.1, { type: 'triangle', gain: 0.08, slideTo: 760 });
+      pan.side = 'back';
+      pan.state = 'bakeBack';
+      pan.temp = 0;
+      pan.wobble = 1;
+      pan.flipT = 0.26;
+      if (result === 'perfect') {
+        toastFor('앞면 완벽!', '#3E9B72');
+        particles.burst(pan.x, pan.y - 16, {
+          count: 7,
+          colors: ['#FFD25E', '#FFF3D2'],
+          speed: 110,
+          size: 3,
+          kind: 'star',
+          gravity: 200,
+        });
+      } else {
+        toastFor(result === 'under' ? '덜 익었어요…' : '살짝 탔어요…', '#B26A4E');
+      }
+      setHint('뒷면도 노란 구간에서 꺼내요', 2.2);
+      announce(`${result === 'perfect' ? '앞면을 완벽하게 구웠어요.' : '앞면이 조금 아쉬워요.'} 이제 뒷면을 구워요.`);
+      return result;
+    }
+
+    pan.back = result;
+    sound.click();
+    if (result === 'perfect') toastFor('뒷면 완벽!', '#3E9B72');
+    else toastFor(result === 'under' ? '덜 익었어요…' : '살짝 탔어요…', '#B26A4E');
+    finishDish(pan);
+    return result;
+  };
+
+  /* ── 접시 · 서빙 ──────────────────────────────────────── */
+
+  const discardPan = (pan) => {
+    if (!pan || pan.state !== 'burnt') return false;
+    sound.plop();
+    particles.burst(pan.x, pan.y - 8, {
+      count: 8,
+      colors: ['#6E625B', '#8A7E76'],
+      speed: 120,
+      size: 4,
+      kind: 'confetti',
+      gravity: 260,
+    });
+    toastFor('버렸어요', '#8C6A5C');
+    state.pans[pan.i] = makePan(pan.i);
+    return true;
+  };
+
+  const moveToPlate = (pan) => {
+    if (!pan || pan.state !== 'done') return false;
+    if (state.plate.length >= 3) {
+      setHint('접시가 가득 찼어요. 먼저 손님에게 내요', 2);
+      return false;
+    }
+    state.plate.push({ dishId: pan.dishId, quality: pan.quality, golden: Boolean(pan.golden) });
+    state.flying.push({
+      dishId: pan.dishId,
+      fromX: pan.x,
+      fromY: pan.y - 46,
+      toX: LAYOUT.plate.x + (state.plate.length - 1) * 30,
+      toY: LAYOUT.plate.y,
+      t: 0,
+      dur: 0.36,
+    });
+    sound.click();
+    state.pans[pan.i] = makePan(pan.i);
+    setHint('접시를 눌러 손님에게 내요', 1.8);
+    return true;
   };
 
   const addFever = (amount) => {
     if (state.feverTime > 0) return;
     state.fever = clamp(state.fever + amount, 0, 100);
     if (state.fever >= 100) {
-      state.fever = 100;
+      state.fever = 0;
       state.feverTime = 8;
-      state.feverPulse = 1;
       sound.fever();
       sound.setRate(1.16);
-      state.banner = { text: '피버 타임!', sub: '8초 동안 점수가 두 배', t: 2.2, max: 2.2 };
+      state.banner = { text: '피버 타임!', sub: '8초 동안 점수 두 배 · 불이 천천히 올라요', t: 2.4, max: 2.4 };
       announce('피버 타임! 8초 동안 점수가 두 배예요.');
     }
   };
 
-  const chooseIngredient = (id) => {
-    if (state.phase !== 'playing' || !state.customer || state.customer.state !== 'wait') return;
-    if (!state.ticket || state.timing) return;
-    const { recipe, index } = state.ticket;
-
-    if (recipe.steps[index] !== id) {
-      state.combo = 0;
-      state.ticket.patience = Math.max(0.4, state.ticket.patience - 2.4);
-      state.shake = 1;
-      state.plateWobble = 1;
-      sound.splat();
-      chefSay('panic', 0.9);
-      const jarIndex = INGREDIENTS.findIndex((item) => item.id === id);
-      const jar = jarRects[jarIndex];
-      if (jar) {
-        particles.burst(jar.x + jar.w / 2, jar.y + 10, {
-          count: 12,
-          colors: ['#C9A17E', '#E7C9A8', '#B78C63'],
-          speed: 210,
-          size: 4,
-          gravity: 620,
-        });
+  const serve = () => {
+    if (state.phase !== 'playing' || !state.order) return 0;
+    const customer = state.customer;
+    if (!customer || customer.state !== 'wait') {
+      setHint('아직 손님이 자리에 없어요', 1.4);
+      return 0;
+    }
+    if (!state.plate.length) {
+      setHint('접시가 비었어요. 먼저 요리를 완성해요', 1.6);
+      return 0;
+    }
+    const order = state.order;
+    let paid = 0;
+    let count = 0;
+    const dishes = [...state.plate];
+    state.plate = [];
+    dishes.forEach((dish) => {
+      if (order.served >= order.qty) {
+        floaterAt('아까워요…', customer.x - 40, 430, '#8C6A5C', 16);
+        return;
       }
-      floaters.add('순서가 바뀌었어요!', PLATE.x, PLATE.y - 96, { color: '#C9624F', size: 21 });
-      announce('재료 순서가 달라요. 주문표를 다시 확인해 주세요.');
-      return;
-    }
-
-    state.ticket.added.push(id);
-    state.ticket.index += 1;
-    sound.pop();
-    particles.burst(500, 400, { count: 8, colors: [C.white, C.butter, C.gold], speed: 130, size: 3.4, gravity: 180 });
-    floaters.add('+ 조리', PLATE.x, PLATE.y - 84, { color: C.cocoaSoft, size: 17 });
-
-    if (state.ticket.index >= recipe.steps.length) startTiming();
-  };
-
-  const startTiming = () => {
-    const speed = 0.82 + (state.level - 1) * 0.08;
-    state.timing = {
-      pos: chance(0.5) ? 0 : 1,
-      dir: chance(0.5) ? 1 : -1,
-      speed,
-      elapsed: 0,
-      result: null,
-      delay: 0,
-    };
-    sound.click();
-    announce('불 조절! 초록 구간에서 스페이스를 누르세요.');
-  };
-
-  const timingZone = () => {
-    const perfect = Math.max(0.042, 0.075 - (state.level - 1) * 0.004);
-    return { perfect, good: 0.16 };
-  };
-
-  const lockTiming = () => {
-    if (!state.timing || state.timing.result) return;
-    const { perfect, good } = timingZone();
-    const distance = Math.abs(state.timing.pos - 0.5);
-    const result = distance <= perfect ? 'perfect' : distance <= good ? 'good' : 'miss';
-    state.timing.result = result;
-    state.timing.delay = 0;
-
-    if (result === 'perfect') {
-      sound.perfect();
-      particles.burst(500, 330, {
-        count: 22,
-        colors: [C.gold, C.butter, C.white],
-        speed: 210,
-        size: 4.4,
-        gravity: 300,
+      order.served += 1;
+      count += 1;
+      const qualityMult = dish.quality === 'perfect' ? 1.25 : 0.7;
+      const goldenMult = dish.golden ? 1.2 : 1;
+      const comboMult = 1 + Math.min(state.combo, 40) * 0.04;
+      const feverMult = state.feverTime > 0 ? 2 : 1;
+      const tipMult = customer.patience / customer.max >= 0.5 ? customer.tip : 1;
+      const base = order.dish.value ?? 140;
+      const pay = Math.max(
+        40,
+        Math.round((base * qualityMult * goldenMult * comboMult * feverMult * tipMult) / 10) * 10
+      );
+      state.score += pay;
+      paid += pay;
+      state.served += 1;
+      state.combo += 1;
+      if (dish.quality === 'perfect' && customer.id === 'kkot') state.combo += 2;
+      state.maxCombo = Math.max(state.maxCombo, state.combo);
+      if (state.score > state.best) {
+        state.best = state.score;
+        writeNumber(BEST_KEY, state.best);
+      }
+      if (dish.quality === 'perfect') {
+        state.stats.perfect += 1;
+        addFever(25);
+        particles.burst(customer.x, customer.feet - 120, {
+          count: 12,
+          colors: ['#F497A4', '#FFFDF7', '#FFD25E'],
+          speed: 130,
+          size: 4.4,
+          gravity: 120,
+          kind: 'heart',
+        });
+      } else {
+        addFever(12);
+        if (customer.id === 'navi') {
+          customer.patience = Math.max(0.1, customer.patience - 2);
+          floaterAt('나비: 살짝 탔잖아…', customer.x - 30, customer.feet - 210, '#B26A4E', 15);
+        }
+      }
+      floaters.add(`+${pay.toLocaleString('ko-KR')}`, customer.x - 20, customer.feet - 150, {
+        color: dish.quality === 'perfect' ? '#D9962F' : '#8C6A5C',
+        size: 26,
       });
-      floaters.add('완벽해요!', PLATE.x, PLATE.y - 110, { color: '#3E9B72', size: 30 });
-      state.flash = 0.5;
-      chefSay('joy', 1.2);
-    } else if (result === 'good') {
-      sound.good();
-      floaters.add('좋아요!', PLATE.x, PLATE.y - 108, { color: C.cocoa, size: 26 });
-      chefSay('happy', 0.8);
-    } else {
-      sound.miss();
-      state.shake = 0.8;
-      particles.burst(500, 360, { count: 14, colors: ['#7B6A5A', '#9C8B79', '#C7B7A4'], speed: 150, size: 5, gravity: 120 });
-      floaters.add('살짝 탔어요…', PLATE.x, PLATE.y - 108, { color: '#B26A4E', size: 24 });
-      chefSay('sad', 1.4);
+      state.flying.push({
+        dishId: dish.dishId,
+        fromX: LAYOUT.plate.x,
+        fromY: LAYOUT.plate.y - 20,
+        toX: customer.x - 24,
+        toY: customer.feet - 122,
+        t: 0,
+        dur: 0.3,
+      });
+    });
+
+    if (count === 0) {
+      setHint('이미 주문만큼 냈어요. 다음 손님을 기다려요', 1.8);
+      return 0;
     }
-    announce(
-      result === 'perfect'
-        ? '완벽한 불 조절!'
-        : result === 'good'
-          ? '좋은 타이밍이에요.'
-          : '조금 탔지만 손님께 내요.'
-    );
-  };
-
-  const serveDish = (quality) => {
-    if (!state.customer || !state.ticket) return;
-    const { recipe } = state.ticket;
-    const comboMult = 1 + Math.min(state.combo, 40) * 0.04;
-    const qualityMult = quality === 'perfect' ? 1.25 : quality === 'good' ? 1 : 0.7;
-    const feverMult = state.feverTime > 0 ? 2 : 1;
-    const pay = Math.max(40, Math.round((recipe.value * comboMult * qualityMult * feverMult) / 10) * 10);
-
-    state.score += pay;
-    state.served += 1;
-    state.combo += 1;
-    state.maxCombo = Math.max(state.maxCombo, state.combo);
-    if (state.score > state.best) {
-      state.best = state.score;
-      writeNumber(BEST_KEY, state.best);
-    }
-    addFever(quality === 'perfect' ? 30 : 20);
-
-    if (state.customer.state === 'wait') state.customer.state = 'eat';
-    state.customer.timer = 1.25;
-    state.customer.expr = quality === 'miss' ? 'munch' : 'joy';
-    state.serve = {
-      t: 0,
-      fromX: PLATE.x,
-      fromY: PLATE.y - 22,
-      toX: state.customer.x - 46,
-      toY: 486,
-      steps: [...recipe.steps],
-      quality,
-    };
-    state.ticket.added = [];
-    state.ticket.quality = quality;
-    state.timing = null;
 
     sound.coin();
-    setTimeout(() => sound.coin(), 120);
-    particles.burst(state.customer.x - 74, 472, {
-      count: 10,
-      colors: [C.berry, C.white, C.butter],
-      speed: 150,
-      size: 5,
-      gravity: 120,
-      kind: 'heart',
-    });
-    floaters.add(`+${pay.toLocaleString('ko-KR')}`, 604, 344, {
-      color: quality === 'perfect' ? '#D9962F' : C.cocoa,
-      size: 30,
-    });
-    if (state.combo >= 2) {
-      floaters.add(`${state.combo} 콤보!`, 520, 382, { color: C.lilacDeep, size: 20, life: 0.9 });
-    }
-
-    const nextLevel = 1 + Math.floor(state.served / 4);
-    if (nextLevel > state.level) {
-      state.level = nextLevel;
-      state.levelBanner = 2.6;
-      particles.confetti(500, 240, 30);
-      sound.power();
-    }
+    window.setTimeout(() => sound.coin(), 110);
+    if (state.combo >= 2) floaterAt(`${state.combo} 콤보!`, customer.x - 40, customer.feet - 182, '#8A6BC4', 18);
     syncHud();
-    announce(`${pay}원 받았어요. 지금 ${state.score}점, ${state.combo}콤보.`);
+
+    if (order.served >= order.qty) {
+      customer.state = 'eat';
+      customer.timer = 1.15;
+      customer.expr = 'joy';
+      customer.patience = customer.max;
+      const nextLevel = Math.min(5, 1 + Math.floor(state.served / 4));
+      if (nextLevel > state.level) {
+        state.level = nextLevel;
+        state.levelBanner = 2.4;
+        sound.power();
+        particles.confetti(W / 2, 260, 26);
+        announce(`Lv.${state.level}! 팬 ${panCount()}개를 쓸 수 있어요.`);
+      }
+    }
+    announce(`${paid.toLocaleString('ko-KR')}냥 받았어요. 지금 ${state.score.toLocaleString('ko-KR')}점.`);
+    return paid;
+  };
+
+  const finishOrder = () => {
+    state.customer.state = 'leave';
+    state.customer.timer = 0;
+    state.order = null;
+    state.spawnTimer = 0.7;
+    state.plate = [];
+    state.pans.forEach((pan, index) => {
+      if (pan.state !== 'idle') state.pans[index] = makePan(index);
+    });
   };
 
   const failCustomer = () => {
-    if (!state.customer) return;
+    const customer = state.customer;
+    if (!customer) return;
     state.hearts -= 1;
     state.combo = 0;
     state.shake = 1.2;
-    state.customer.expr = 'sad';
-    state.customer.state = 'leave';
-    state.customer.timer = 0;
-    state.timing = null;
+    customer.expr = 'sad';
+    customer.state = 'leave';
+    customer.timer = 0;
     sound.hurt();
-    floaters.add('손님이 나갔어요…', 640, 420, { color: '#C9624F', size: 24, life: 1.5 });
-    particles.burst(state.customer.x, 500, { count: 12, colors: ['#C7B7A4', '#9C8B79'], speed: 120, size: 6, gravity: 240 });
     chefSay('sad', 1.4);
-    syncHud();
+    toastFor('손님이 나갔어요…', '#C2554C', 1.5);
     announce(`손님이 기다리다 나갔어요. 남은 하트 ${state.hearts}개.`);
-    if (state.hearts <= 0) {
-      window.setTimeout(() => gameOver(), 550);
-    }
+    state.order = null;
+    state.plate = [];
+    state.pans.forEach((pan, index) => {
+      if (pan.state !== 'idle') state.pans[index] = makePan(index);
+    });
+    state.spawnTimer = 1.1;
+    syncHud();
+    if (state.hearts <= 0) window.setTimeout(gameOver, 650);
   };
 
   /* ── 업데이트 ─────────────────────────────────────────── */
 
+  const updatePans = (dt) => {
+    state.pans.forEach((pan) => {
+      if (pan.i >= panCount()) return;
+      pan.wobble = Math.max(0, pan.wobble - dt * 2.4);
+      pan.popT += dt;
+      if (pan.flipT > 0) pan.flipT = Math.max(0, pan.flipT - dt);
+      if (pan.state === 'bakeFront' || pan.state === 'bakeBack') {
+        pan.temp = Math.min(100, pan.temp + (dt / bakeTime()) * 100);
+        if (pan.temp >= 90) burnPan(pan);
+      }
+    });
+  };
+
   const update = (dt) => {
     state.time += dt;
-    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 2.6);
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 2.4);
     if (state.flash > 0) state.flash = Math.max(0, state.flash - dt * 2.2);
-    if (state.levelBanner > 0) state.levelBanner -= dt;
     if (state.banner) {
       state.banner.t -= dt;
       if (state.banner.t <= 0) state.banner = null;
+    }
+    if (state.levelBanner > 0) state.levelBanner -= dt;
+    if (state.hintT > 0) state.hintT -= dt;
+    if (state.toast) {
+      state.toast.t -= dt;
+      if (state.toast.t <= 0) state.toast = null;
     }
     if (state.chefMood) {
       state.chefMood.t -= dt;
       if (state.chefMood.t <= 0) state.chefMood = null;
     }
-    if (state.plateWobble > 0) state.plateWobble = Math.max(0, state.plateWobble - dt * 2.4);
-    particles.update(dt);
-    floaters.update(dt);
-
     state.nextBlink -= dt;
     if (state.nextBlink <= 0) {
       state.blink = 1;
@@ -496,23 +1131,30 @@ function initShop(canvas) {
     }
     if (state.blink > 0) state.blink = Math.max(0, state.blink - dt * 4);
 
+    particles.update(dt);
+    floaters.update(dt);
+    state.flying.forEach((fly) => {
+      fly.t += dt / fly.dur;
+    });
+    state.flying = state.flying.filter((fly) => fly.t < 1);
+
     if (state.feverTime > 0) {
       const before = state.feverTime;
       state.feverTime = Math.max(0, state.feverTime - dt);
       if (before > 0 && state.feverTime === 0) {
         sound.setRate(1);
-        announce('피버 타임이 끝났어요.');
+        setHint('피버 타임이 끝났어요', 2);
       }
-      if (chance(dt * 26)) {
+      if (chance(dt * 18)) {
         particles.add({
           x: rand(0, W),
           y: -10,
-          vy: rand(60, 140),
-          vx: rand(-20, 20),
-          size: rand(3, 7),
-          color: pick([C.gold, C.butter, C.white, C.berry]),
+          vy: rand(70, 150),
+          vx: rand(-24, 24),
+          size: rand(3, 6),
+          color: pick(['#FFD25E', '#FFE9A6', '#FFFDF7', '#F497A4']),
           kind: pick(['star', 'confetti', 'dot']),
-          life: rand(2, 3.4),
+          life: rand(2, 3.2),
           gravity: 20,
           spin: rand(-4, 4),
         });
@@ -521,65 +1163,31 @@ function initShop(canvas) {
 
     if (state.phase !== 'playing') return;
 
-    const c = state.customer;
-    if (c) {
-      if (c.state === 'walk') {
-        c.x = lerp(c.x, 836, 1 - Math.pow(0.0016, dt));
-        c.bob = Math.sin(state.time * 10) * 3;
-        if (c.x - 836 < 2) {
-          c.x = 836;
-          c.state = 'wait';
-          c.bob = 0;
+    updatePans(dt);
+
+    const customer = state.customer;
+    if (customer) {
+      if (customer.state === 'walk') {
+        customer.x = lerp(customer.x, LAYOUT.customer.x, 1 - Math.pow(0.0018, dt));
+        if (Math.abs(customer.x - LAYOUT.customer.x) < 2) {
+          customer.x = LAYOUT.customer.x;
+          customer.state = 'wait';
+          announce(`${customer.name} 손님이 기다리고 있어요. ${customer.trait}.`);
         }
-      } else if (c.state === 'leave') {
-        c.x += dt * 430;
-        c.bob = -Math.abs(Math.sin(state.time * 12)) * 6;
-        if (c.x > 1120) {
-          state.customer = null;
-          state.ticket = null;
-          state.serve = null;
-          state.spawnTimer = 0.5;
-        }
-      } else if (c.state === 'eat') {
-        c.timer -= dt;
-        c.bob = Math.sin(state.time * 14) * 2;
-        if (c.timer <= 0) {
-          c.state = 'leave';
-          c.expr = 'joy';
-        }
+      } else if (customer.state === 'wait') {
+        customer.patience -= dt;
+        if (customer.patience <= 0) failCustomer();
+      } else if (customer.state === 'eat') {
+        customer.timer -= dt;
+        if (customer.timer <= 0) finishOrder();
+      } else if (customer.state === 'leave') {
+        customer.x += dt * 420;
+        if (customer.x > 1140) state.customer = null;
       }
     } else {
       state.spawnTimer -= dt;
       if (state.spawnTimer <= 0 && state.hearts > 0) spawnCustomer();
     }
-
-    if (state.ticket && state.customer && state.customer.state === 'wait') {
-      state.ticket.patience -= dt * (state.feverTime > 0 ? 1.1 : 1);
-      if (state.ticket.patience <= 0) failCustomer();
-    }
-
-    if (state.timing && !state.timing.result) {
-      const timing = state.timing;
-      timing.pos += timing.dir * timing.speed * dt;
-      if (timing.pos > 1) {
-        timing.pos = 1;
-        timing.dir = -1;
-      } else if (timing.pos < 0) {
-        timing.pos = 0;
-        timing.dir = 1;
-      }
-      timing.elapsed += dt;
-      if (timing.elapsed > 3.1) lockTiming();
-    } else if (state.timing && state.timing.result) {
-      state.timing.delay += dt;
-      if (state.timing.delay > 0.55) {
-        const quality = state.timing.result;
-        state.timing = null;
-        serveDish(quality);
-      }
-    }
-
-    if (state.serve) state.serve.t = Math.min(1.4, state.serve.t + dt);
   };
 
   const updateIdle = (dt) => {
@@ -592,40 +1200,115 @@ function initShop(canvas) {
       state.nextBlink = rand(2.2, 4.6);
     }
     if (state.blink > 0) state.blink = Math.max(0, state.blink - dt * 4);
-    if (state.chefMood) {
-      state.chefMood.t -= dt;
-      if (state.chefMood.t <= 0) state.chefMood = null;
-    }
   };
 
-  /* ── 그리기 ───────────────────────────────────────────── */
+  /* ── 그림 ─────────────────────────────────────────────── */
 
-  const art = { shopBg: null, chef: null, quokka: null, cat: null, bunny: null, bear: null };
-  loadArt(['shopBg', 'chef', 'quokka', 'cat', 'bunny', 'bear']).then((loaded) => Object.assign(art, loaded));
-
-  // 재료·접시·빵 스프라이트 (게임에 쓰는 것만 미리 불러옵니다)
+  const art = {
+    snackBg: null,
+    pan: null,
+    plate: null,
+    pot: null,
+    charChef: null,
+    charQuokka: null,
+    charBunny: null,
+    charCat: null,
+    charBear: null,
+  };
+  const CHAR_ART = { quokka: 'charQuokka', bunny: 'charBunny', cat: 'charCat', bear: 'charBear' };
+  const dishes = {};
   const items = {};
-  loadItems(['tangerine', 'cream', 'matcha', 'strawberry', 'butter', 'choco', 'plate', 'cake']).then((loaded) =>
+  // 팬 안 요리(반죽·앞면·뒷면·완성·황금·탄)와 반죽 통 — scripts/build-snack-panfood.py 가 만든 도트 스프라이트
+  const panFood = {};
+  const panFoodFiles = {
+    dough: 'pan-dough',
+    frontA: 'pan-front-a',
+    frontB: 'pan-front-b',
+    back: 'pan-back',
+    done: 'pan-done',
+    golden: 'pan-golden',
+    burnt: 'pan-burnt',
+  };
+  Object.entries(panFoodFiles).forEach(([key, file]) => {
+    loadImage(assetUrl(`game-assets/snack-v2/${file}.png`)).then((image) => {
+      panFood[key] = image;
+    });
+  });
+  loadImage(assetUrl('game-assets/snack-v2/dough-pot.png')).then((image) => {
+    art.pot = image;
+  });
+
+  loadArt(['snackBg', 'pan', 'plate', 'charChef', 'charQuokka', 'charBunny', 'charCat', 'charBear']).then((loaded) => Object.assign(art, loaded));
+  loadItems(['tangerine', 'cream', 'matcha', 'strawberry', 'butter', 'choco']).then((loaded) =>
     Object.assign(items, loaded)
   );
+  loadDishSprites().then((loaded) => Object.assign(dishes, loaded));
 
-  /** 재료 아이콘 — 픽셀 스프라이트를 우선 쓰고, 아직 없으면 예전 도형으로 그립니다. */
+  const dishImage = (id) => dishes[id] ?? null;
+
   const paintIngredient = (id, x, y, size) => {
     if (drawItem(ctx, items[id], x, y, size)) return;
-    drawIngredient(ctx, id, x, y, size);
+    pixelBall(ctx, x, y, size * 0.34, {
+      light: INGREDIENT_INFO[id]?.color ?? '#FFD98E',
+      dark: INGREDIENT_INFO[id]?.dark ?? '#D9A63E',
+      line: '#7A4A2A',
+    });
   };
 
-  /** 무대 배치 — 배경 그림(카운터 윗면 466px)에 맞춘 좌표입니다. */
-  const CHEF = { x: 262, feet: 468, height: 214 };
-  const PLATE = { x: 636, y: 490 };
-  const CUSTOMER_FEET = 578;
-  const jarRects = [];
+  /** 요리 스프라이트 — 원본(약 300px)을 작게 줄여 그립니다. 줄일 때는 보간을 켭니다. */
+  const drawDishSprite = (id, x, y, height, options = {}) => {
+    const image = dishImage(id);
+    if (!image) {
+      ctx.save();
+      ctx.fillStyle = '#E9CFA8';
+      ctx.beginPath();
+      ctx.ellipse(x, y, height * 0.42, height * 0.22, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      return false;
+    }
+    const { anchor = 'center', alpha = 1 } = options;
+    const width = image.width * (height / image.height);
+    const top = anchor === 'bottom' ? -height : -height / 2;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, x - width / 2, y + top, width, height);
+    ctx.restore();
+    return true;
+  };
 
-  const spriteFor = (kind) => art[kind] || art.quokka || null;
+  /** 크림색 도트 카드 — 시안의 점 박힌 카드 + 안쪽 점선 테두리 */
+  const creamCard = (x, y, w, h, opts = {}) => {
+    const { fill = '#FFF9EC', line = '#6B4F45', radius = 6, border = 3, drop = 6, dashed = true } = opts;
+    pixelPanel(ctx, x, y, w, h, { fill, line, radius, border, drop, inner: null });
+    ctx.save();
+    pixelRect(ctx, x + border, y + border, w - border * 2, h - border * 2, Math.max(2, radius - 2));
+    ctx.clip();
+    ctx.fillStyle = 'rgba(150, 118, 90, 0.16)';
+    const step = 9;
+    let row = 0;
+    for (let gy = y + 5; gy < y + h; gy += step) {
+      for (let gx = x + 5 + (row % 2 === 0 ? 0 : 4); gx < x + w; gx += step) {
+        ctx.fillRect(gx, gy, 1.6, 1.6);
+      }
+      row += 1;
+    }
+    if (dashed) {
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(150, 116, 86, 0.42)';
+      pixelRect(ctx, x + 8, y + 8, w - 16, h - 16, 3);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  };
 
   const drawBackground = () => {
-    if (art.shopBg) {
-      drawCover(ctx, art.shopBg, W, H);
+    if (art.snackBg) {
+      ctx.drawImage(art.snackBg, 0, 0, W, H);
     } else {
       const wall = ctx.createLinearGradient(0, 0, 0, H);
       wall.addColorStop(0, '#FFEBD2');
@@ -634,569 +1317,771 @@ function initShop(canvas) {
       ctx.fillStyle = wall;
       ctx.fillRect(0, 0, W, H);
     }
-
-    // 창문에서 들어오는 빛 — 아주 옅게 깔아 공간을 밝힙니다
-    ctx.save();
-    const shaft = ctx.createLinearGradient(120, 0, 520, 520);
-    shaft.addColorStop(0, 'rgba(255, 240, 205, 0.28)');
-    shaft.addColorStop(1, 'rgba(255, 240, 205, 0)');
-    ctx.fillStyle = shaft;
-    ctx.beginPath();
-    ctx.moveTo(40, 0);
-    ctx.lineTo(300, 0);
-    ctx.lineTo(560, 470);
-    ctx.lineTo(240, 470);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-
-    // 비네트 — 가장자리를 살짝 가라앉혀 캐릭터가 떠 보이지 않게
-    const vignette = ctx.createRadialGradient(W / 2, H * 0.44, H * 0.42, W / 2, H * 0.5, H * 1.02);
-    vignette.addColorStop(0, 'rgba(92, 56, 34, 0)');
-    vignette.addColorStop(1, 'rgba(92, 56, 34, 0.2)');
-    ctx.fillStyle = vignette;
-    ctx.fillRect(0, 0, W, H);
   };
 
-  /** 픽셀 하트 — 감정 말풍선에 씁니다 */
-  const pixelHeart = (x, y, size, color = C.berryDeep) => {
-    const u = size / 4;
-    ctx.save();
-    ctx.fillStyle = color;
-    ctx.fillRect(x - u * 1.6, y - u * 1.2, u * 1.2, u * 1.2);
-    ctx.fillRect(x + u * 0.4, y - u * 1.2, u * 1.2, u * 1.2);
-    ctx.fillRect(x - u * 1.8, y - u * 0.2, u * 3.6, u * 1.2);
-    ctx.fillRect(x - u * 1.2, y + u, u * 2.4, u * 0.6);
-    ctx.fillRect(x - u * 0.4, y + u * 1.6, u * 0.8, u * 0.4);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-    ctx.fillRect(x - u * 1.2, y - u * 0.9, u * 0.5, u * 0.5);
-    ctx.restore();
-  };
-
-  /** 감정 표시 — 머리 위에 뜨는 작은 픽셀 말풍선 */
-  const drawEmote = (x, y, kind, t) => {
-    if (!kind) return;
-    const bob = Math.sin(t * 5) * 2;
-    ctx.save();
-    ctx.translate(x, y + bob);
-    ctx.globalAlpha = 0.96;
-
-    const tones = {
-      joy: { fill: '#FFF4F6', line: '#C4576E' },
-      focus: { fill: '#FFF8E6', line: '#C08A3E' },
-      panic: { fill: '#EAF6FF', line: '#5E8FA8' },
-      sad: { fill: '#F1EFEA', line: '#8A7A6C' },
-      heart: { fill: '#FFF4F6', line: '#C4576E' },
-    };
-    const tone = tones[kind] || tones.focus;
-    pixelPanel(ctx, -20, -20, 40, 36, { fill: tone.fill, line: tone.line, inner: null, drop: 3, radius: 8, border: 3 });
-
-    if (kind === 'joy') {
-      pixelHeart(0, 0, 18);
-    } else if (kind === 'panic') {
-      ctx.fillStyle = '#7BB7D6';
-      ctx.fillRect(-3, -10, 6, 12);
-      ctx.fillRect(-4, 2, 8, 6);
-      ctx.fillStyle = '#4E8CAC';
-      ctx.fillRect(-4, 8, 8, 4);
-    } else if (kind === 'sad') {
-      ctx.fillStyle = tone.line;
-      for (let i = 0; i < 3; i += 1) ctx.fillRect(-9 + i * 8, -1, 4, 4);
-    } else {
-      ctx.fillStyle = '#D9962F';
-      ctx.fillRect(-2.5, -10, 5, 12);
-      ctx.fillRect(-2.5, 5, 5, 5);
-    }
-    ctx.restore();
-  };
-
-  /** 재료 선반 — 손님이 오기 전부터 늘 놓여 있는 여섯 병 */
-  const drawJars = () => {
-    jarRects.length = 0;
-    const jarW = 80;
-    const jarH = 76;
-    const gap = 7;
-    const startX = 18;
-    const y = 500;
-
-    // 병을 받치는 낮은 나무 선반
-    pixelPanel(ctx, startX - 14, y + jarH - 12, jarW * 6 + gap * 5 + 28, 34, {
-      fill: '#D9A87B',
-      line: '#6B4A34',
-      inner: 'rgba(255, 246, 228, 0.4)',
-      drop: 5,
-      radius: 8,
-      border: 3,
-    });
-
-    INGREDIENTS.forEach((item, index) => {
-      const x = startX + index * (jarW + gap);
-      jarRects.push({ x, y, w: jarW, h: jarH, id: item.id });
-
-      const hovered = state.hoverJar === index && state.phase === 'playing';
-      const active =
-        state.ticket && !state.timing && state.customer?.state === 'wait' && state.ticket.recipe.steps[state.ticket.index] === item.id;
-      const lift = hovered ? -6 : 0;
-
-      ctx.save();
-      ctx.translate(0, lift);
-
-      // 유리병 — 네모난 도트 병
-      pixelPanel(ctx, x, y, jarW, jarH, {
-        fill: 'rgba(255, 250, 238, 0.94)',
-        line: active ? '#D08A3A' : '#8A6553',
-        inner: 'rgba(255, 255, 255, 0.75)',
-        drop: 4,
-        radius: 10,
-        border: active ? 4 : 3,
-      });
-
-      // 병 속 재료 — 바닥에 깔린 알갱이
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(x + 5, y + 26, jarW - 10, jarH - 34);
-      ctx.clip();
-      ctx.fillStyle = item.color;
-      ctx.globalAlpha = 0.3;
-      ctx.fillRect(x + 5, y + jarH - 22, jarW - 10, 16);
-      ctx.globalAlpha = 0.75;
-      ctx.fillRect(x + 5, y + jarH - 24, jarW - 10, 2);
-      ctx.restore();
-
-      // 뚜껑
-      ctx.fillStyle = item.color;
-      ctx.fillRect(x + 10, y - 8, jarW - 20, 10);
-      ctx.fillStyle = 'rgba(90, 62, 48, 0.45)';
-      ctx.fillRect(x + 10, y - 8, jarW - 20, 3);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.fillRect(x + 13, y - 6, jarW - 26, 3);
-
-      paintIngredient(item.id, x + jarW / 2, y + 34, 36);
-      pixelText(ctx, item.label, x + jarW / 2, y + 64, {
-        size: 11,
-        color: '#5B4238',
-        align: 'center',
-      });
-
-      // 숫자 키 배지
-      ctx.fillStyle = '#FFFDF6';
-      ctx.fillRect(x + jarW - 24, y + 6, 17, 15);
-      ctx.strokeStyle = 'rgba(120, 88, 66, 0.5)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x + jarW - 24, y + 6, 17, 15);
-      pixelText(ctx, item.key, x + jarW - 15.5, y + 19, { size: 11, color: '#7A5B49', align: 'center' });
-
-      if (active) {
-        const pulse = 0.4 + Math.sin(state.time * 6) * 0.3;
-        ctx.save();
-        ctx.globalAlpha = pulse;
-        ctx.strokeStyle = '#FFD25E';
-        ctx.lineWidth = 4;
-        pixelRect(ctx, x - 6, y - 12, jarW + 12, jarH + 18, 12);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      ctx.restore();
-    });
-  };
-
-  /** 접시 — 픽셀 도트 접시 (스프라이트가 없으면 예전 타원으로 그립니다) */
-  const drawPlateBase = (x, y) => {
-    ctx.save();
-    ctx.fillStyle = 'rgba(92, 60, 40, 0.22)';
-    ctx.beginPath();
-    ctx.ellipse(x, y + 14, 74, 16, 0, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-
-    if (drawItem(ctx, items.plate, x, y + 18, 64, { anchor: 'bottom' })) return;
-
-    ctx.save();
-    ctx.fillStyle = '#6B4F45';
-    ctx.beginPath();
-    ctx.ellipse(x, y, 74, 19, 0, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = '#FFFDF5';
-    ctx.beginPath();
-    ctx.ellipse(x, y - 2, 70, 17, 0, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = '#F2E4D2';
-    ctx.beginPath();
-    ctx.ellipse(x, y - 1, 52, 11, 0, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-  };
-
-  /** 조리 중인 한 접시 — 빵 베이스 위에 재료 스프라이트를 층층이 올립니다 */
-  const drawDish = (x, y, steps, quality) => {
-    drawPlateBase(x, y);
-
-    if (!steps.length) {
-      ctx.save();
-      ctx.globalAlpha = 0.55;
-      ctx.fillStyle = '#C9B79E';
-      ctx.fillRect(x - 14, y - 6, 28, 4);
-      ctx.restore();
+  /** 카운터 앞판 다시 그리기 — 카운터 뒤(안쪽)에 선 셰프·손님의 허리를 가립니다. */
+  const drawCounterMask = () => {
+    if (art.snackBg) {
+      ctx.drawImage(
+        art.snackBg,
+        0,
+        COUNTER.back,
+        W,
+        H - COUNTER.back,
+        0,
+        COUNTER.back,
+        W,
+        H - COUNTER.back
+      );
       return;
     }
-
-    // 빵(케이크 시트) 베이스 — 도트 스프라이트, 그림이 없으면 예전 타원
-    if (!drawItem(ctx, items.cake, x, y - 8, 44, { anchor: 'bottom' })) {
-      ctx.save();
-      ctx.fillStyle = '#8A6553';
-      ctx.beginPath();
-      ctx.ellipse(x, y - 8, 46, 18, 0, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = '#F5CE96';
-      ctx.beginPath();
-      ctx.ellipse(x, y - 10, 43, 15, 0, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = '#FFE6BF';
-      ctx.beginPath();
-      ctx.ellipse(x - 6, y - 13, 30, 8, 0, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 재료 층 — 고른 재료 스프라이트를 조금씩 줄이며 쌓아 올립니다
-    const stackBase = y - 40;
-    steps.forEach((step, index) => {
-      const size = 44 - index * 5;
-      const layerY = stackBase - index * 11;
-      const sway = index % 2 === 0 ? -2 : 2;
-      paintIngredient(step, x + sway, layerY, size);
-    });
-
-    if (quality === 'perfect') {
-      sparkle(ctx, x + 46, y - 62, 11, C.gold, state.time * 2);
-      sparkle(ctx, x - 50, y - 44, 8, C.white, -state.time * 1.6);
-    } else if (quality === 'miss') {
-      ctx.save();
-      ctx.globalAlpha = 0.45;
-      ctx.fillStyle = 'rgba(110, 98, 86, 0.6)';
-      for (let i = 0; i < 3; i += 1) {
-        ctx.fillRect(x - 12 + i * 12, y - 74 - i * 12 - Math.sin(state.time * 2 + i) * 5, 9, 9);
-      }
-      ctx.restore();
-    }
+    ctx.fillStyle = '#8A4B33';
+    ctx.fillRect(0, COUNTER.back, W, H - COUNTER.back);
   };
 
-  const drawChef = () => {
-    const bob = Math.sin(state.time * 2.2) * 2 + (state.phase === 'playing' ? Math.sin(state.time * 8) * 0.9 : 0);
-    const expr = state.phase === 'title' ? 'joy' : chefExpr();
-    const squashY = state.timing ? 1 + Math.sin(state.time * 11) * 0.018 : 1;
-
-    drawGroundShadow(ctx, CHEF.x, CHEF.feet - 1, 58, 10, 0.2);
-
-    if (art.chef) {
-      drawSprite(ctx, art.chef, CHEF.x, CHEF.feet + bob, CHEF.height, {
-        squashY,
-        flip: false,
-        alpha: 1,
-      });
-    } else {
-      drawCritter(ctx, CHEF.x, CHEF.feet, {
-        s: 1.2,
-        kind: 'quokka',
-        expr,
-        t: state.time,
-        bob,
-        blink: state.blink,
-        hat: 'chef',
-        apron: true,
-        arms: state.timing ? 'work' : 'hold',
-      });
-    }
-
-    // 기분 표시 — 표정 대신 머리 위 말풍선으로 알려 줍니다
-    const mood = chefExpr();
-    if (mood === 'joy') drawEmote(CHEF.x + 66, CHEF.feet - CHEF.height - 4, 'joy', state.time);
-    else if (mood === 'panic') drawEmote(CHEF.x + 66, CHEF.feet - CHEF.height - 4, 'panic', state.time);
-    else if (mood === 'sad') drawEmote(CHEF.x + 66, CHEF.feet - CHEF.height - 4, 'sad', state.time);
-    else if (state.timing) drawEmote(CHEF.x + 66, CHEF.feet - CHEF.height - 4, 'focus', state.time);
-  };
-
-  const drawCustomer = () => {
-    const c = state.customer;
-    if (!c) return;
-    const sprite = spriteFor(c.kind);
-    const impatient = c.state === 'wait' && state.ticket && state.ticket.patience / state.ticket.max < 0.3;
-    const bounce = c.state === 'walk' || c.state === 'leave' ? Math.abs(Math.sin(state.time * 9)) * 7 : 0;
-    const hop = c.state === 'eat' ? Math.abs(Math.sin(state.time * 12)) * 4 : 0;
-    const idle = c.state === 'wait' ? Math.sin(state.time * 3.2) * 1.6 : 0;
-    const height = 168;
-
-    drawGroundShadow(ctx, c.x, CUSTOMER_FEET - 2, 46, 9, 0.22);
-
-    if (sprite) {
-      const jitter = impatient ? Math.sin(state.time * 26) * 1.6 : 0;
-      drawSprite(ctx, sprite, c.x + jitter, CUSTOMER_FEET - bounce - hop + idle, height, {
-        flip: true,
-        squashY: c.state === 'eat' ? 1 + Math.sin(state.time * 12) * 0.03 : 1,
-      });
-    } else {
-      drawCritter(ctx, c.x, CUSTOMER_FEET - bounce - hop, {
-        s: 0.94,
-        kind: c.kind,
-        tint: c.tint,
-        hat: c.hat,
-        scarf: c.scarf,
-        expr: impatient ? 'panic' : c.expr,
-        t: state.time,
-        face: -1,
-        bob: c.bob,
-        blink: c.blink,
-      });
-    }
-
-    if (c.state === 'wait' && state.ticket) {
-      const ratio = state.ticket.patience / state.ticket.max;
-      const text = ratio < 0.3 ? '아직이요…?' : c.line;
-      ctx.save();
-      ctx.font = `700 13px ${FONT_DOT}`;
-      const bw = Math.max(104, ctx.measureText(text).width + 34);
-      const bx = clamp(c.x - bw / 2, 620, 954 - bw);
-      const by = 358;
-      pixelPanel(ctx, bx, by, bw, 42, {
-        fill: ratio < 0.3 ? '#FFF0EC' : '#FFFDF6',
-        line: ratio < 0.3 ? '#C4576E' : '#8A6553',
-        inner: 'rgba(255, 255, 255, 0.7)',
-        drop: 4,
-        radius: 10,
-        border: 3,
-      });
-      ctx.fillStyle = ratio < 0.3 ? '#FFF0EC' : '#FFFDF6';
-      ctx.beginPath();
-      ctx.moveTo(c.x - 9, by + 41);
-      ctx.lineTo(c.x, by + 52);
-      ctx.lineTo(c.x + 9, by + 41);
-      ctx.closePath();
-      ctx.fill();
-      pixelText(ctx, text, bx + bw / 2, by + 27, {
-        size: 13,
-        color: ratio < 0.3 ? '#A8455C' : '#5B4238',
-        align: 'center',
-      });
-      ctx.restore();
-
-      if (ratio < 0.3) drawEmote(c.x + 52, 330, 'panic', state.time);
-    }
-
-    if (c.state === 'eat') {
-      drawEmote(c.x + 46, 396, 'heart', state.time + 0.4);
-      ctx.save();
-      ctx.fillStyle = 'rgba(92, 66, 50, 0.75)';
-      for (let i = 0; i < 4; i += 1) {
-        const dx = -30 + i * 18 + Math.sin(state.time * 6 + i) * 3;
-        ctx.fillRect(c.x + dx, 420 - Math.abs(Math.sin(state.time * 6 + i)) * 12, 4, 4);
-      }
-      ctx.restore();
-    }
-  };
-
-  const drawTicket = () => {
-    if (!state.ticket || !state.customer) return;
-    const { recipe, index, patience, max, quality } = state.ticket;
-    const x = 682;
-    const y = 58;
-    const w = 250;
-    const h = 206;
-
+  const drawPixelHeart = (x, y, size, color, outline = 'rgba(107, 79, 69, 0.55)') => {
+    const u = size / 4;
+    const shape = (ox, oy, uu, tone) => {
+      ctx.fillStyle = tone;
+      ctx.fillRect(ox - uu * 1.6, oy - uu * 1.2, uu * 1.2, uu * 1.2);
+      ctx.fillRect(ox + uu * 0.4, oy - uu * 1.2, uu * 1.2, uu * 1.2);
+      ctx.fillRect(ox - uu * 1.9, oy - uu * 0.2, uu * 3.8, uu * 1.3);
+      ctx.fillRect(ox - uu * 1.3, oy + uu * 1.1, uu * 2.6, uu * 0.7);
+      ctx.fillRect(ox - uu * 0.4, oy + uu * 1.8, uu * 0.8, uu * 0.4);
+    };
     ctx.save();
-    // 줄과 집게
-    ctx.strokeStyle = 'rgba(120, 84, 60, 0.55)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(x + w / 2, 0);
-    ctx.lineTo(x + w / 2, y + 4);
-    ctx.stroke();
-    ctx.fillStyle = '#C99A6E';
-    ctx.fillRect(x + w / 2 - 10, 4, 20, 12);
-
-    pixelPanel(ctx, x, y, w, h, {
-      fill: '#FFFDF6',
-      line: '#6B4F45',
-      inner: 'rgba(255, 255, 255, 0.7)',
-      drop: 6,
-      radius: 10,
-      border: 3,
-    });
-
-    // 머리 띠
-    ctx.save();
-    pixelRect(ctx, x + 3, y + 3, w - 6, 40, 8);
-    ctx.clip();
-    ctx.fillStyle = '#FFDFC6';
-    ctx.fillRect(x + 3, y + 3, w - 6, 40);
+    // 외곽선
+    shape(x, y, u * 1.16, outline);
+    shape(x, y, u, color);
+    // 하이라이트
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.fillRect(x - u * 1.1, y - u * 0.7, u * 0.7, u * 0.7);
     ctx.restore();
-    pixelText(ctx, '주문표', x + 16, y + 28, { size: 14, color: '#B4653F' });
-    pixelText(ctx, `${state.customer.name} · Lv.${state.level}`, x + w - 14, y + 27, {
-      size: 10,
-      color: '#A08268',
+  };
+
+  const drawScoreCard = () => {
+    const card = LAYOUT.score;
+    creamCard(card.x, card.y, card.w, card.h);
+    pixelText(ctx, '점수', card.x + 16, card.y + 40, { size: 13, color: '#8C6A5C' });
+    pixelText(ctx, state.score.toLocaleString('ko-KR'), card.x + card.w - 15, card.y + 74, {
+      size: state.score >= 10000 ? 21 : 25,
+      color: '#4A3529',
+      align: 'right',
+    });
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = 'rgba(140, 106, 92, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(card.x + 14, card.y + 96);
+    ctx.lineTo(card.x + card.w - 14, card.y + 96);
+    ctx.stroke();
+    ctx.restore();
+    pixelText(ctx, '콤보', card.x + 16, card.y + 126, { size: 13, color: '#8C6A5C' });
+    pixelText(ctx, String(state.combo).padStart(3, '0'), card.x + card.w - 15, card.y + 158, {
+      size: 25,
+      color: state.combo >= 5 ? '#C87A2A' : '#4A3529',
       align: 'right',
     });
 
-    pixelText(ctx, recipe.name, x + w / 2, y + 68, { size: 16, color: '#4A3529', align: 'center' });
-
-    // 재료 단계 — 도트 상자 네 칸
-    const stepCount = recipe.steps.length;
-    const slot = 46;
-    const totalWidth = stepCount * slot;
-    const startSlot = x + w / 2 - totalWidth / 2 + slot / 2;
-    for (let i = 0; i < stepCount; i += 1) {
-      const cx = startSlot + i * slot;
-      const cy = y + 104;
-      const done = i < index;
-      const now = i === index && !state.timing;
-
-      ctx.save();
-      if (now) {
-        ctx.translate(0, Math.sin(state.time * 7) * -2);
+    // 하트는 카드 밖으로 — 카드 아래 한 줄로 넓게 떨어뜨려 담백하게
+    const hearts = LAYOUT.hearts;
+    // 하트는 카드 밖 — 창가 꽃무늬에 묻히지 않게 얇은 크림 태그 위에 얹습니다.
+    pixelPanel(ctx, hearts.x - 12, hearts.y - 13, hearts.gap * 2 + 40, 28, {
+      fill: 'rgba(255, 249, 236, 0.94)',
+      line: 'rgba(107, 79, 69, 0.8)',
+      radius: 5,
+      border: 2,
+      drop: 2,
+      inner: null,
+    });
+    for (let i = 0; i < 3; i += 1) {
+      const hx = hearts.x + 6 + i * hearts.gap;
+      if (i < state.hearts) {
+        drawPixelHeart(hx, hearts.y, hearts.size, '#E2607A');
+      } else {
+        drawPixelHeart(hx, hearts.y, hearts.size, 'rgba(140, 108, 88, 0.35)');
       }
-      pixelPanel(ctx, cx - 18, cy - 18, 36, 36, {
-        fill: done ? '#E4F3E8' : now ? '#FFF1D2' : '#F4ECDF',
-        line: done ? '#4E9B78' : now ? '#D08A3A' : '#B9A48D',
-        inner: null,
-        drop: now ? 3 : 2,
+    }
+
+    if (state.feverTime > 0) {
+      const ratio = clamp(state.feverTime / 8);
+      creamCard(card.x, card.y + card.h + 56, 132, 26, { fill: '#FFF1DC', dashed: false, drop: 3 });
+      pixelText(ctx, 'FEVER ×2', card.x + 10, card.y + card.h + 73, { size: 11.5, color: '#C8742A' });
+      ctx.fillStyle = 'rgba(200, 116, 42, 0.85)';
+      ctx.fillRect(card.x + 72, card.y + card.h + 67, 50 * ratio, 6);
+    }
+  };
+
+  const orderProgress = () => {
+    const order = state.order;
+    if (!order || !order.dish.steps.length) return 0;
+    const pans = state.pans.filter((pan) => pan.i < panCount() && pan.dishId === order.dish.id);
+    return pans.reduce((best, pan) => {
+      const value = pan.state === 'dough' ? pan.stepIndex : pan.state === 'idle' ? 0 : order.dish.steps.length;
+      return Math.max(best, value);
+    }, 0);
+  };
+
+  const drawOrderCard = () => {
+    const card = LAYOUT.order;
+    creamCard(card.x, card.y, card.w, card.h);
+    const customer = state.customer;
+    const order = state.order;
+    const name = customer?.name ?? '기다리는 중';
+    pixelText(ctx, `주문 · ${name}`, card.x + card.w / 2, card.y + 40, { size: 16, color: '#4A3529', align: 'center' });
+
+    if (!order) {
+      pixelText(ctx, '다음 손님을 기다려요', card.x + card.w / 2, card.y + 120, {
+        size: 14,
+        color: '#9A806E',
+        align: 'center',
+      });
+      return;
+    }
+    pixelText(ctx, order.dish.name, card.x + card.w / 2, card.y + 86, { size: 23, color: '#B4653F', align: 'center' });
+
+    const steps = order.dish.steps;
+    const tile = 62;
+    const gap = 16;
+    const total = steps.length ? steps.length * tile + (steps.length - 1) * gap : tile;
+    const startX = card.x + card.w / 2 - total / 2 + tile / 2;
+    const added = orderProgress();
+    steps.forEach((id, index) => {
+      const cx = startX + index * (tile + gap);
+      const cy = card.y + 140;
+      const done = index < added;
+      pixelPanel(ctx, cx - tile / 2, cy - tile / 2, tile, tile, {
+        fill: done ? '#EAF5EC' : '#FFF6E4',
+        line: done ? '#4E9B78' : '#B08A6A',
         radius: 6,
         border: 3,
+        drop: 3,
+        inner: null,
       });
-      ctx.globalAlpha = done ? 0.55 : 1;
-      paintIngredient(recipe.steps[i], cx, cy + 1, 26);
+      ctx.save();
+      ctx.globalAlpha = done ? 0.5 : 1;
+      paintIngredient(id, cx, cy + 2, 44);
       ctx.restore();
-
+      pixelText(ctx, String(index + 1), cx - tile / 2 + 8, cy - tile / 2 + 16, { size: 11, color: '#A08268' });
       if (done) {
-        ctx.fillStyle = '#4E9B78';
-        ctx.fillRect(cx + 8, cy - 18, 13, 13);
-        ctx.fillStyle = '#FFFDF7';
-        ctx.fillRect(cx + 11, cy - 13, 3, 3);
-        ctx.fillRect(cx + 14, cy - 11, 3, 3);
-        ctx.fillRect(cx + 17, cy - 15, 3, 6);
+        ctx.save();
+        ctx.strokeStyle = '#4E9B78';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx + 10, cy + 6);
+        ctx.lineTo(cx + 16, cy + 13);
+        ctx.lineTo(cx + 27, cy - 2);
+        ctx.stroke();
+        ctx.restore();
       }
-      if (i < stepCount - 1) {
-        ctx.fillStyle = 'rgba(150, 120, 96, 0.45)';
-        ctx.fillRect(cx + 21, cy - 1, slot - 42, 3);
-      }
-    }
-
-    pixelText(ctx, '받을 금액', x + 18, y + 158, { size: 11, color: '#9A7A62' });
-    pixelText(ctx, `${recipe.value}냥`, x + w - 18, y + 161, { size: 18, color: '#C08A3E', align: 'right' });
-
-    if (quality) {
-      const label = quality === 'perfect' ? '완벽한 조리!' : quality === 'good' ? '좋은 조리' : '조금 탐';
-      const tone = quality === 'perfect' ? '#3E9B72' : quality === 'good' ? '#B07F42' : '#B26A4E';
-      pixelText(ctx, label, x + w / 2, y + 188, { size: 12, color: tone, align: 'center' });
-    } else {
-      pixelText(ctx, '재료를 순서대로 올려 주세요', x + w / 2, y + 188, { size: 10, color: '#A08A76', align: 'center' });
-    }
-    ctx.restore();
-
-    // 기다리는 마음 — 칸칸이 줄어드는 게이지
-    const ratio = clamp(patience / max);
-    const barX = x + 12;
-    const barY = y + h + 14;
-    const barW = w - 24;
-    const blocks = 12;
-    const tone = ratio > 0.55 ? '#7FBFA0' : ratio > 0.28 ? '#E8B76A' : '#D9737F';
-
-    pixelPanel(ctx, barX - 6, barY - 20, barW + 12, 40, {
-      fill: 'rgba(255, 253, 246, 0.94)',
-      line: '#8A6553',
-      inner: 'rgba(255, 255, 255, 0.6)',
-      drop: 3,
-      radius: 7,
-      border: 2,
     });
-    pixelText(ctx, '기다리는 마음', barX + 2, barY - 6, { size: 9, color: '#8A7264' });
-    if (ratio < 0.3) {
-      pixelText(ctx, '빨리요…!', barX + barW - 2, barY - 6, { size: 10, color: '#C4576E', align: 'right' });
+
+    pixelText(ctx, `★ ${order.dish.hint}`, card.x + card.w / 2, card.y + 208, {
+      size: 11.5,
+      color: '#8C6A5C',
+      align: 'center',
+    });
+
+    if (order.qty > 1) {
+      pixelText(ctx, `${order.served}/${order.qty}`, card.x + card.w - 18, card.y + 40, {
+        size: 15,
+        color: '#C08A3E',
+        align: 'right',
+      });
     }
-    const blockW = (barW - (blocks - 1) * 3) / blocks;
-    for (let i = 0; i < blocks; i += 1) {
-      const filled = i < Math.ceil(ratio * blocks);
-      ctx.fillStyle = filled ? tone : 'rgba(190, 168, 148, 0.32)';
-      ctx.fillRect(barX + i * (blockW + 3), barY + 2, blockW, 7);
+    if (!steps.length) {
+      pixelText(ctx, '양면을 모두 완벽하게 구워요', card.x + card.w / 2, card.y + 140, {
+        size: 12.5,
+        color: '#9A806E',
+        align: 'center',
+      });
     }
-    ctx.textAlign = 'left';
   };
 
-  const drawTiming = () => {
-    if (!state.timing) return;
-    const x = 366;
-    const y = 210;
-    const w = 330;
-    const h = 104;
-    const { perfect, good } = timingZone();
+  /** 재료 트레이 — 카운터 왼쪽 나무판 위에 한 줄로 놓인 재료 타일 */
+  const traySlots = () => {
+    const order = state.order;
+    if (!order || !order.tray.length) return [];
+    const total = order.tray.length * TILE.w + (order.tray.length - 1) * TILE.gap;
+    const startX = LAYOUT.tray.x;
+    return order.tray.map((id, index) => ({
+      id,
+      x: startX + index * (TILE.w + TILE.gap),
+      y: LAYOUT.tray.y,
+      w: total,
+    }));
+  };
 
-    ctx.save();
-    pixelPanel(ctx, x, y, w, h, {
-      fill: 'rgba(255, 253, 246, 0.97)',
+  const drawTray = () => {
+    const slots = traySlots();
+    const waiting = Boolean(activeDoughPan());
+    slots.forEach((slot, index) => {
+      const hovered = state.hoverTile === index;
+      const lift = hovered ? 3 : 0;
+      ctx.save();
+      ctx.fillStyle = 'rgba(96, 54, 26, 0.2)';
+      ctx.beginPath();
+      ctx.ellipse(slot.x + TILE.w / 2, slot.y + TILE.h + 3 - lift, TILE.w * 0.52, 4.5, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      pixelPanel(ctx, slot.x, slot.y - lift, TILE.w, TILE.h, {
+        fill: hovered ? '#FFF1D6' : '#FBEFD6',
+        line: hovered ? '#D08A3A' : '#B08A62',
+        radius: 5,
+        border: hovered ? 3 : 2,
+        drop: 2,
+        inner: null,
+      });
+      paintIngredient(slot.id, slot.x + TILE.w / 2, slot.y + TILE.h / 2 + 1 - lift, 30);
+      if (waiting) {
+        ctx.save();
+        ctx.globalAlpha = 0.3 + Math.sin(state.time * 6 + index) * 0.16;
+        ctx.strokeStyle = '#FFE08A';
+        ctx.lineWidth = 2;
+        pixelRect(ctx, slot.x - 3, slot.y - 3 - lift, TILE.w + 6, TILE.h + 6, 7);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  };
+
+  const drawBookButton = () => {
+    const btn = LAYOUT.book;
+    const lift = state.hoverBook ? 1 : 0;
+    pixelPanel(ctx, btn.x, btn.y - lift, btn.w, btn.h, {
+      fill: state.hoverBook ? '#FFF3DC' : '#FFF9EC',
       line: '#6B4F45',
-      inner: 'rgba(255, 255, 255, 0.8)',
-      drop: 7,
-      radius: 12,
-      border: 4,
+      radius: 4,
+      border: 2,
+      drop: 2,
+      inner: null,
     });
+    pixelText(ctx, `도감 ${state.book.length}/${MENU.length}`, btn.x + btn.w / 2, btn.y + 14 - lift, {
+      size: 11,
+      color: '#6B4F45',
+      align: 'center',
+    });
+  };
 
-    pixelText(ctx, '불 조절', x + 18, y + 30, { size: 15, color: '#4A3529' });
-    pixelText(ctx, '초록 칸에서 멈춰 주세요', x + 18, y + 48, { size: 10, color: '#9A7A62' });
+  /** 팬 크기 — 시안에서 잘라 낸 스프라이트(213×147)를 146폭으로 그립니다 */
+  const panMetrics = () => {
+    const image = art.pan;
+    const w = PAN_ART.w;
+    const h = image ? (w * image.height) / image.width : w * 0.69;
+    return {
+      w,
+      h,
+      ax: w * PAN_ART.ax,
+      ay: h * PAN_ART.ay,
+      // 팬 안쪽 바닥(밝은 원)의 중심·반지름 — pan-empty.png 실측
+      cx: w * 0.516,
+      cy: h * 0.352,
+      rx: w * 0.362,
+      ry: h * 0.168,
+    };
+  };
 
-    const trackX = x + 20;
-    const trackY = y + 58;
-    const trackW = w - 40;
-    const trackH = 22;
+  /** 지금 팬에 들어 있는 요리 스프라이트 */
+  const panFoodSprite = (pan) => {
+    if (pan.state === 'dough') return panFood.dough;
+    if (pan.state === 'bakeFront') return panFood.frontA;
+    if (pan.state === 'bakeBack') return panFood.back;
+    if (pan.state === 'done') return pan.golden ? panFood.golden : panFood.done;
+    if (pan.state === 'burnt') return panFood.burnt;
+    return null;
+  };
 
-    // 홈
-    ctx.fillStyle = '#6B4F45';
-    ctx.fillRect(trackX - 3, trackY - 3, trackW + 6, trackH + 6);
-    ctx.fillStyle = '#F6EBDD';
-    ctx.fillRect(trackX, trackY, trackW, trackH);
+  /* ── 김·연기 — 동그라미 대신 픽셀 덩어리로 그립니다 ───────── */
 
-    // 구간 — 노랑(좋음) · 초록(완벽)
-    ctx.fillStyle = 'rgba(240, 198, 106, 0.85)';
-    ctx.fillRect(trackX + (0.5 - good) * trackW, trackY, good * 2 * trackW, trackH);
-    ctx.fillStyle = 'rgba(112, 191, 154, 0.95)';
-    ctx.fillRect(trackX + (0.5 - perfect) * trackW, trackY, perfect * 2 * trackW, trackH);
+  const PUFF = [
+    [0, 0, 1, 0, 0],
+    [0, 1, 1, 1, 0],
+    [1, 1, 1, 1, 1],
+    [0, 1, 1, 1, 0],
+    [0, 0, 1, 0, 0],
+  ];
 
-    // 눈금
-    ctx.fillStyle = 'rgba(120, 92, 70, 0.3)';
-    for (let i = 1; i < 10; i += 1) {
-      ctx.fillRect(trackX + (trackW / 10) * i, trackY + 14, 2, 8);
-    }
-
-    // 바늘
-    const nx = trackX + state.timing.pos * trackW;
-    const needleTone = state.timing.result === 'miss' ? '#C4576E' : state.timing.result ? '#3E9B72' : '#4A3529';
-    ctx.fillStyle = needleTone;
-    ctx.fillRect(nx - 3, trackY - 8, 6, trackH + 16);
-    ctx.fillRect(nx - 7, trackY - 13, 14, 6);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-    ctx.fillRect(nx - 1, trackY - 6, 2, trackH + 12);
-
-    pixelText(ctx, '완벽', trackX + trackW / 2, y + h - 6, { size: 9, color: '#8A7264', align: 'center' });
-
-    if (!state.timing.result) {
-      ctx.globalAlpha = 0.55 + Math.sin(state.time * 8) * 0.35;
-      pixelText(ctx, 'SPACE · 탭', x + w - 18, y + 30, { size: 11, color: '#C08A3E', align: 'right' });
-      ctx.globalAlpha = 1;
+  const drawPuff = (x, y, unit, color, alpha) => {
+    if (alpha <= 0.02) return;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.fillStyle = color;
+    for (let r = 0; r < PUFF.length; r += 1) {
+      for (let c = 0; c < PUFF[r].length; c += 1) {
+        if (PUFF[r][c]) {
+          ctx.fillRect(Math.round(x + (c - 2) * unit), Math.round(y + (r - 2.5) * unit), Math.ceil(unit), Math.ceil(unit));
+        }
+      }
     }
     ctx.restore();
   };
 
-  const drawServe = () => {
-    if (!state.serve) return;
-    const serve = state.serve;
-    const t = clamp(serve.t / 1.0);
-    if (t >= 1) return;
-    const arc = Math.sin(t * Math.PI) * 96;
-    const x = lerp(serve.fromX, serve.toX, easeOutCubic(t));
-    const y = lerp(serve.fromY, serve.toY, easeOutCubic(t)) - arc;
-    const scale = lerp(1, 0.62, t);
+  const drawSteam = (cx, baseY, spread, t, strength) => {
+    if (strength <= 0.02) return;
+    for (let i = 0; i < 5; i += 1) {
+      const phase = (t * 0.4 + i / 5) % 1;
+      const alpha = Math.sin(phase * Math.PI) * 0.95 * strength;
+      const y = baseY - 6 - phase * 30;
+      const x = cx + Math.sin(phase * 5.2 + i * 2.4) * spread * 0.3 + (i - 2) * spread * 0.22;
+      drawPuff(x + 1.2, y + 1.6, 2.0 + phase * 1.4, '#E8DCC4', alpha * 0.3);
+      drawPuff(x, y, 2.0 + phase * 1.4, '#FFFFFF', alpha * 0.92);
+    }
+  };
+
+  const drawSmoke = (cx, baseY, spread, t) => {
+    for (let i = 0; i < 3; i += 1) {
+      const phase = (t * 0.3 + i / 3) % 1;
+      const alpha = Math.sin(phase * Math.PI) * 0.4;
+      const y = baseY - 4 - phase * 34;
+      const x = cx + Math.sin(phase * 4.4 + i * 1.9) * spread * 0.32 + (i - 1) * spread * 0.3;
+      drawPuff(x, y, 2.4 + phase * 1.6, '#7C7168', alpha * 0.85);
+    }
+  };
+
+  /** 팬 한 개 — 시안의 무쇠 프라이팬 + 그 안의 도트 요리 */
+  const drawPan = (pan, active) => {
+    const { x, y } = pan;
+    const m = panMetrics();
+    const wob = Math.sin(pan.popT * 14) * pan.wobble * 2;
+    const ox = x - m.ax;
+    const oy = y - m.ay + wob;
+
     ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(scale, scale);
-    drawDish(0, 0, serve.steps, serve.quality);
+    if (!active) ctx.globalAlpha = 0.32;
+
+    // 카운터에 닿는 그림자
+    ctx.save();
+    ctx.globalAlpha *= 0.85;
+    ctx.fillStyle = 'rgba(96, 54, 26, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(x + 2, y + 24, m.w * 0.42, m.w * 0.095, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    if (art.pan) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(art.pan, ox, oy, m.w, m.h);
+      ctx.restore();
+    }
+
+    // ── 팬 안 요리 — 반죽·앞면·뒷면·완성·탄 빵 모두 도트 스프라이트 ──
+    const cx = ox + m.cx;
+    const cy = oy + m.cy;
+    const heat = clamp(pan.temp / 100);
+    const sprite = panFoodSprite(pan);
+
+    if (sprite) {
+      const fw = m.w * 0.62;
+      const fh = fw * (sprite.height / sprite.width) * FOOD_FLATTEN;
+      const base = cy + m.ry * 0.52;
+      const flip = pan.flipT > 0 ? clamp(pan.flipT / 0.26) : 0;
+      const squash = flip > 0 ? Math.fround(Math.abs(Math.cos((1 - flip) * Math.PI))) : 1;
+      const pop = pan.state === 'done' ? 1 + Math.sin(pan.popT * 6) * 0.015 : 1;
+      ctx.save();
+      ctx.translate(cx, base);
+      ctx.scale(pop, pop * Math.max(0.22, squash));
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(sprite, -fw / 2, -fh, fw, fh);
+      // 익어 갈수록 노릇해지는 결 — 같은 실루엣의 진한 앞면을 겹쳐 바릅니다
+      if (pan.state === 'bakeFront' && panFood.frontB) {
+        const mix = clamp((pan.temp - 18) / 52);
+        if (mix > 0) {
+          ctx.globalAlpha = mix;
+          ctx.drawImage(panFood.frontB, -fw / 2, -fh, fw, fh);
+        }
+      }
+      ctx.restore();
+    }
+
+    // 올린 재료 — 반죽 위에 살짝 박혀 있게
+    if (sprite && (pan.state === 'dough' || pan.state === 'bakeFront') && pan.stepIndex > 0) {
+      const fw = m.w * 0.62;
+      const fh = fw * (sprite.height / sprite.width) * FOOD_FLATTEN;
+      const top = cy + m.ry * 0.52 - fh;
+      const n = pan.steps.length;
+      const spread = Math.min(26, fw * 0.3);
+      pan.steps.slice(0, pan.stepIndex).forEach((id, index) => {
+        const tx = cx + (index - (n - 1) / 2) * spread;
+        const ty = top + fh * (0.48 + (index % 2) * 0.1);
+        paintIngredient(id, tx, ty, 19);
+      });
+    }
+
+    // 김 — 굽는 동안 은은하게, 완성되면 잔잔하게
+    if (pan.state === 'bakeFront' || pan.state === 'bakeBack') {
+      drawSteam(cx, cy - m.ry * 1.15, m.w * 0.62, state.time + pan.i * 1.7, 0.45 + heat * 0.55);
+    } else if (pan.state === 'done') {
+      drawSteam(cx, cy - m.ry * 1.15, m.w * 0.56, state.time + pan.i, 0.6);
+    } else if (pan.state === 'burnt') {
+      drawSmoke(cx, cy - m.ry * 1.05, m.w * 0.5, state.time + pan.i * 1.3);
+    }
+
+    // 황금 구간에 들어오면 팬 테두리 쪽에 작은 반짝이
+    if (pan.state === 'bakeFront' || pan.state === 'bakeBack') {
+      const zone = goldenZone(pan.side);
+      if (pan.temp >= zone.lo && pan.temp <= zone.hi) {
+        const tw = 0.5 + Math.sin(state.time * 9) * 0.5;
+        pixelStar(ctx, cx - m.w * 0.34, cy + m.ry * 0.62, 5 + tw * 3, '#FFE9A6');
+        pixelStar(ctx, cx + m.w * 0.35, cy + m.ry * 0.5, 4 + (1 - tw) * 2.4, '#FFF6D2');
+      }
+    }
+
+    if (pan.state === 'done') {
+      const tw = 0.55 + Math.sin(state.time * 5 + pan.i) * 0.45;
+      ctx.save();
+      ctx.globalAlpha = 0.75 + tw * 0.25;
+      pixelStar(ctx, cx - m.w * 0.33, cy - m.ry * 0.9, 7 + tw * 3, '#FFE9A6');
+      pixelStar(ctx, cx + m.w * 0.34, cy - m.ry * 0.4, 5 + tw * 2, '#FFF6D2');
+      ctx.restore();
+    }
+
+    // 잠긴 팬 안내
+    if (!active) {
+      pixelText(ctx, `Lv.${pan.i + 1}`, x, y - m.w * 0.02, {
+        size: 12,
+        color: '#6B4F45',
+        align: 'center',
+        outline: 'rgba(255, 249, 236, 0.9)',
+        outlineWidth: 4,
+      });
+    }
+    ctx.restore();
+  };
+
+  const drawPans = () => {
+    state.pans.forEach((pan, index) => {
+      drawPan(pan, index < panCount());
+      if (index >= panCount()) return;
+      drawGauge(pan);
+    });
+  };
+
+  /** 팬 아래 굽기 게이지 — 시안처럼 민트 알약 바 + 지금 온도 */
+  const drawGauge = (pan) => {
+    const g = LAYOUT.gauge;
+    const x = pan.x - g.w / 2;
+    const y = g.y;
+    const baking = pan.state === 'bakeFront' || pan.state === 'bakeBack';
+    const zone = goldenZone(pan.side);
+    const label =
+      pan.state === 'idle'
+        ? '반죽'
+        : pan.state === 'dough'
+          ? '토핑'
+          : pan.state === 'bakeFront'
+            ? '뒤집기'
+            : pan.state === 'bakeBack'
+              ? '꺼내기'
+              : pan.state === 'done'
+                ? '접시로'
+                : '버리기';
+
+    // 알약 바탕 — 크림색 얇은 판
+    ctx.save();
+    pixelRect(ctx, x, y, g.w, g.h, g.h / 2);
+    ctx.fillStyle = '#F6E7C8';
+    ctx.fill();
+    ctx.beginPath();
+    pixelRect(ctx, x, y, g.w, g.h, g.h / 2);
+    ctx.clip();
+    ctx.fillStyle = baking ? 'rgba(140, 205, 164, 0.98)' : 'rgba(140, 205, 164, 0.72)';
+    ctx.fillRect(x + (zone.lo / 100) * g.w, y, ((zone.hi - zone.lo) / 100) * g.w, g.h);
+    ctx.fillStyle = 'rgba(206, 108, 82, 0.34)';
+    ctx.fillRect(x + 0.9 * g.w, y, g.w * 0.1, g.h);
+    if (baking) {
+      const w = clamp(pan.temp / 100) * g.w;
+      ctx.fillStyle = 'rgba(226, 122, 48, 0.26)';
+      ctx.fillRect(x, y, w, g.h);
+      ctx.fillStyle = '#FFFCF2';
+      ctx.fillRect(x + w - 1.6, y - 1, 2.4, g.h + 2);
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(107, 79, 69, 0.62)';
+    ctx.lineWidth = 1.2;
+    pixelRect(ctx, x, y, g.w, g.h, g.h / 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 상태 글자 — 게이지와 겹치지 않게 바로 아래에
+    pixelText(ctx, label, pan.x, y + g.h + 11, {
+      size: 9.5,
+      color: pan.state === 'burnt' ? '#B23A34' : baking ? '#5B3A2A' : '#7A5B49',
+      align: 'center',
+      outline: 'rgba(255, 249, 236, 0.9)',
+      outlineWidth: 2.2,
+    });
+  };
+
+  /** 대상 위에 뜨는 픽셀 사각 브래킷 — 동그라미 대신 쓰는 선택 표시 */
+  const pixelBrackets = (cx, cy, w, h, color = 'rgba(255, 224, 138, 0.9)') => {
+    const u = 4;
+    const x0 = Math.round(cx - w / 2);
+    const x1 = Math.round(cx + w / 2);
+    const y0 = Math.round(cy - h / 2);
+    const y1 = Math.round(cy + h / 2);
+    ctx.save();
+    ctx.fillStyle = color;
+    [
+      [x0, y0],
+      [x1 - u * 2, y0],
+      [x0, y1 - u * 2],
+      [x1 - u * 2, y1 - u * 2],
+    ].forEach(([x, y]) => {
+      ctx.fillRect(x, y, u * 2, u);
+      ctx.fillRect(x, y, u, u * 2);
+    });
+    ctx.restore();
+  };
+
+  /** 반죽 통 — 도트 스프라이트(scripts/build-snack-panfood.py) */
+  const drawDoughPot = () => {
+    const pot = LAYOUT.dough;
+    const lift = state.hoverDough ? 2 : 0;
+    const idle = state.pans.some((pan) => pan.i < panCount() && pan.state === 'idle');
+    const baseY = pot.y + pot.h / 2 - lift;
+
+    ctx.save();
+    ctx.globalAlpha = idle ? 1 : 0.6;
+
+    // 그림자
+    ctx.save();
+    ctx.globalAlpha *= 0.8;
+    ctx.fillStyle = 'rgba(96, 54, 26, 0.26)';
+    ctx.beginPath();
+    ctx.ellipse(pot.x + 2, baseY + 1, pot.w * 0.42, 5.5, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    if (art.pot) {
+      const w = pot.w * 0.94;
+      const h = (w * art.pot.height) / art.pot.width;
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(art.pot, pot.x - w / 2, baseY - h + 2, w, h);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    if (state.hoverDough && idle) {
+      ctx.save();
+      ctx.globalAlpha = 0.5 + Math.sin(state.time * 6) * 0.3;
+      pixelBrackets(pot.x, baseY - pot.h * 0.42, pot.w * 0.96, pot.h * 0.9, '#FFE08A');
+      ctx.restore();
+    }
+  };
+
+  /** 셰프 머리 위 말풍선 — 도트 테두리 + 꼬리 + 표정 아이콘 */
+  const drawEmote = (x, y, kind) => {
+    const bob = Math.sin(state.time * 5) * 2;
+    const tones = {
+      joy: { fill: '#FFF6F3', line: '#B8556B', icon: '#DE5E77' },
+      focus: { fill: '#FFF9EA', line: '#BE8A3C', icon: '#D9962F' },
+      panic: { fill: '#EDF6FF', line: '#59879E', icon: '#6FA9C6' },
+      sad: { fill: '#F6F2EB', line: '#8A7263', icon: '#9A8577' },
+    };
+    const tone = tones[kind] ?? tones.focus;
+    const w = 36;
+    const h = 28;
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y + bob));
+
+    // 몸통 — 모서리 2px 만 깎은 도트 사각
+    ctx.fillStyle = tone.line;
+    ctx.fillRect(-w / 2 + 2, -h / 2, w - 4, h);
+    ctx.fillRect(-w / 2, -h / 2 + 2, w, h - 4);
+    ctx.fillStyle = tone.fill;
+    ctx.fillRect(-w / 2 + 3, -h / 2 + 1, w - 6, h - 2);
+    ctx.fillRect(-w / 2 + 1, -h / 2 + 3, w - 2, h - 6);
+
+    // 꼬리 (왼쪽 아래로)
+    ctx.fillStyle = tone.line;
+    ctx.fillRect(-12, h / 2 - 1, 9, 3);
+    ctx.fillRect(-14, h / 2 + 2, 6, 3);
+    ctx.fillRect(-16, h / 2 + 5, 3, 3);
+    ctx.fillStyle = tone.fill;
+    ctx.fillRect(-11, h / 2 - 1, 7, 2);
+    ctx.fillRect(-13, h / 2 + 2, 4, 2);
+
+    // 표정 아이콘
+    if (kind === 'joy') {
+      drawPixelHeart(0, -2, 14, tone.icon, tone.line);
+    } else if (kind === 'panic') {
+      ctx.fillStyle = tone.icon;
+      ctx.fillRect(-2, -9, 5, 10);
+      ctx.fillRect(-2, 3, 5, 4);
+    } else if (kind === 'sad') {
+      ctx.fillStyle = tone.icon;
+      for (let i = 0; i < 3; i += 1) ctx.fillRect(-8 + i * 6, -2, 3, 3);
+    } else {
+      ctx.fillStyle = tone.icon;
+      ctx.fillRect(-2, -9, 4, 9);
+      ctx.fillRect(-2, 2, 4, 4);
+    }
+    ctx.restore();
+  };
+
+  const drawChef = () => {
+    const chef = LAYOUT.chef;
+    const bob = Math.sin(state.time * 2.2) * 2;
+    const working = state.pans.some((pan) => pan.state === 'bakeFront' || pan.state === 'bakeBack');
+    const squashY = working && !reduceMotion ? 1 + Math.sin(state.time * 9) * 0.014 : 1;
+    if (art.charChef) {
+      drawSprite(ctx, art.charChef, chef.x, chef.feet + bob, chef.height, { squashY });
+    } else {
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.7)';
+      ctx.fillRect(chef.x - 60, chef.feet - chef.height, 120, chef.height);
+    }
+    const mood = state.chefMood?.expr ?? (state.feverTime > 0 ? 'joy' : working ? 'focus' : 'joy');
+    drawEmote(chef.x + 92, chef.feet - chef.height + 6, mood);
+  };
+
+  const drawCustomer = () => {
+    const customer = state.customer;
+    if (!customer) return;
+    const sprite = art[CHAR_ART[customer.kind]] ?? art.charQuokka;
+    const height = LAYOUT.customer.height;
+    const ratio = customer.patience / customer.max;
+    const bounce =
+      customer.state === 'walk' || customer.state === 'leave' ? Math.abs(Math.sin(state.time * 9)) * 7 : 0;
+    const hop = customer.state === 'eat' ? Math.abs(Math.sin(state.time * 12)) * 4 : 0;
+    const ugly = customer.state === 'wait' && ratio < 0.3;
+    const jitter = ugly && !reduceMotion ? Math.sin(state.time * 26) * 1.6 : 0;
+
+    if (sprite) {
+      drawSprite(ctx, sprite, customer.x + jitter, LAYOUT.customer.feet - bounce - hop, height, {
+        flip: true,
+        squashY: customer.state === 'eat' ? 1 + Math.sin(state.time * 12) * 0.03 : 1,
+      });
+    } else {
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.6)';
+      ctx.fillRect(customer.x - 36, LAYOUT.customer.feet - height, 72, height);
+    }
+
+  };
+
+  /** 주문 카드 아래 고정 인내심 게이지 — 초록 → 노랑 → 빨강 */
+  const drawPatienceBar = () => {
+    const customer = state.customer;
+    const bar = LAYOUT.patience;
+    if (!customer || (customer.state !== 'wait' && customer.state !== 'walk')) return;
+    const ratio = clamp(customer.patience / customer.max);
+    const x = bar.x;
+    const y = bar.y;
+    drawPixelHeart(x - 4, y + bar.h / 2, 20, '#DD5E74');
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 249, 236, 0.9)';
+    pixelRect(ctx, x + 12, y, bar.w, bar.h, 3);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.rect(x + 12, y, bar.w, bar.h);
+    ctx.clip();
+    const tone =
+      ratio > 0.55
+        ? ctx.createLinearGradient(x, 0, x + bar.w, 0)
+        : ctx.createLinearGradient(x, 0, x + bar.w, 0);
+    tone.addColorStop(0, ratio > 0.55 ? '#8FD0A8' : ratio > 0.28 ? '#EBC079' : '#DE8691');
+    tone.addColorStop(1, ratio > 0.55 ? '#C9E8B0' : ratio > 0.28 ? '#F3D08A' : '#E7A2AA');
+    ctx.fillStyle = tone;
+    pixelRect(ctx, x + 12, y, bar.w * ratio, bar.h, 3);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+    ctx.fillRect(x + 12, y + 1, bar.w * ratio, 2);
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(107, 79, 69, 0.8)';
+    ctx.lineWidth = 1.6;
+    pixelRect(ctx, x + 12, y, bar.w, bar.h, 3);
+    ctx.stroke();
+    ctx.restore();
+    if (ratio < 0.3) {
+      pixelText(ctx, '빨리요…!', x + bar.w + 26, y + 24, { size: 10, color: '#C4576E', align: 'center' });
+    }
+  };
+
+  /** 접시 — 크림색 도자기 접시 스프라이트 위에 완성 요리를 얹습니다 */
+  const drawPlate = () => {
+    const { x, y } = LAYOUT.plate;
+    const image = art.plate;
+    const w = 158;
+    const h = image ? (w * image.height) / image.width : w * 0.4;
+
+    // 접시 그림자
+    ctx.save();
+    ctx.globalAlpha = state.plate.length ? 0.9 : 0.7;
+    ctx.fillStyle = 'rgba(96, 54, 26, 0.14)';
+    ctx.beginPath();
+    ctx.ellipse(x + 1, y + h * 0.30, w * 0.38, h * 0.18, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    if (image) {
+      ctx.globalAlpha = state.plate.length ? 1 : 0.95;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(image, x - w / 2, y - h / 2, w, h);
+    }
+    ctx.restore();
+
+    if (state.hoverPlate) {
+      ctx.save();
+      ctx.globalAlpha = 0.45 + Math.sin(state.time * 6) * 0.28;
+      pixelBrackets(x, y, w * 0.86, h * 1.4, '#FFD25E');
+      ctx.restore();
+    }
+
+    if (state.plate.length) {
+      const count = state.plate.length;
+      state.plate.forEach((dish, index) => {
+        const offset = (index - (count - 1) / 2) * 30;
+        drawDishSprite(dish.dishId, x + offset, y + 4, 58);
+        if (dish.golden) pixelStar(ctx, x + offset - 22, y - 26, 8, '#FFE9A6');
+      });
+    }
+
+    state.flying.forEach((fly) => {
+      const t = clamp(fly.t);
+      const arc = Math.sin(t * Math.PI) * 44;
+      const fx = lerp(fly.fromX, fly.toX, easeOutCubic(t));
+      const fy = lerp(fly.fromY, fly.toY, easeOutCubic(t)) - arc;
+      drawDishSprite(fly.dishId, fx, fy, lerp(60, 52, t), { alpha: 1 - t * 0.15 });
+    });
+  };
+
+  /** 상단 힌트 토스트 — 카드 사이 빈 벽에 한 줄만 (겹침 없음) */
+  const drawHint = () => {
+    const verdict = state.toast && state.toast.t > 0 ? state.toast : null;
+    const hint = state.hintT > 0 && state.hint ? state.hint : '';
+    const text = verdict ? verdict.text : hint;
+    if (!text) return;
+    const alpha = verdict ? clamp(state.toast.t / 0.25) : clamp(state.hintT / 0.45);
+    const pillW = Math.min(392, ctx.measureText ? 0 : 0) || 0;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = `800 ${verdict ? 17 : 13}px "Galmuri11", "Paperlogy", system-ui, sans-serif`;
+    const width = Math.min(384, Math.max(168, ctx.measureText(text).width + 44));
+    const cx = LAYOUT.toast.x;
+    const cy = LAYOUT.toast.y;
+    pixelPanel(ctx, cx - width / 2, cy - 17, width, 34, {
+      fill: '#FFF9EC',
+      line: '#6B4F45',
+      radius: 6,
+      border: 2,
+      drop: 4,
+      inner: null,
+    });
+    pixelText(ctx, text, cx, cy + (verdict ? 6 : 5), {
+      size: verdict ? 17 : 13,
+      color: verdict ? verdict.color : '#5B4238',
+      align: 'center',
+    });
     ctx.restore();
   };
 
@@ -1208,54 +2093,32 @@ function initShop(canvas) {
       const alpha = t > 0.82 ? (1 - t) / 0.18 : 1;
       ctx.save();
       ctx.globalAlpha = clamp(alpha);
-      ctx.translate(W / 2, 128);
+      ctx.translate(W / 2, 290);
       ctx.scale(pop, pop);
-      pixelPanel(ctx, -184, -40, 368, 78, {
-        fill: '#FFF8E6',
-        line: '#8A6553',
-        inner: 'rgba(255, 255, 255, 0.8)',
-        drop: 6,
-        radius: 14,
-        border: 4,
+      creamCard(-176, -44, 352, 84, { fill: '#FFF8EA' });
+      pixelText(ctx, banner.text, 0, 2, {
+        size: 26,
+        color: '#C8742A',
+        align: 'center',
+        outline: '#FFFDF7',
+        outlineWidth: 5,
       });
-      pixelText(ctx, banner.text, 0, 4, { size: 26, color: '#C08A3E', align: 'center', outline: '#FFFDF7', outlineWidth: 5 });
-      if (banner.sub) {
-        pixelText(ctx, banner.sub, 0, 28, { size: 12, color: '#7A5B49', align: 'center' });
-      }
+      if (banner.sub) pixelText(ctx, banner.sub, 0, 26, { size: 11.5, color: '#7A5B49', align: 'center' });
       ctx.restore();
-      ctx.textAlign = 'left';
-      return;
     }
 
     if (state.levelBanner > 0) {
-      const t = clamp(state.levelBanner / 2.6);
+      const t = clamp(state.levelBanner / 2.4);
       const alpha = t > 0.8 ? (1 - t) / 0.2 : Math.min(1, t / 0.3);
       ctx.save();
       ctx.globalAlpha = clamp(alpha);
-      const w = 330;
-      const x = W / 2 - w / 2;
-      const y = 96;
-      pixelPanel(ctx, x, y, w, 54, {
-        fill: 'rgba(255, 253, 246, 0.95)',
-        line: '#8A6553',
-        inner: 'rgba(255, 255, 255, 0.75)',
-        drop: 5,
-        radius: 12,
-        border: 3,
+      const w = 320;
+      creamCard(W / 2 - w / 2, 340, w, 50, { fill: '#FFF9EC', dashed: false });
+      pixelText(ctx, `Lv.${state.level} · 팬 ${panCount()}개 오픈!`, W / 2, 372, {
+        size: 15,
+        color: '#4A3529',
+        align: 'center',
       });
-      pixelText(ctx, `Lv.${state.level} · 손님이 늘었어요!`, W / 2, y + 35, { size: 15, color: '#4A3529', align: 'center' });
-      ctx.restore();
-      ctx.textAlign = 'left';
-    }
-
-    if (state.feverTime > 0) {
-      const pulse = 0.5 + Math.sin(state.time * 8) * 0.2;
-      ctx.save();
-      const grad = ctx.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, H * 0.95);
-      grad.addColorStop(0, 'rgba(255, 214, 140, 0)');
-      grad.addColorStop(1, `rgba(255, 186, 112, ${0.16 + pulse * 0.1})`);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
       ctx.restore();
     }
   };
@@ -1263,30 +2126,42 @@ function initShop(canvas) {
   const draw = () => {
     view.begin();
     ctx.save();
-    const shake = state.shake * 6 * (reduceMotion ? 0.25 : 1);
+    const shake = state.shake * 6 * (reduceMotion ? 0.2 : 1);
     if (shake > 0.2) ctx.translate(rand(-shake, shake), rand(-shake, shake));
 
     drawBackground();
+    // 카운터 뒤(안쪽)에 선 셰프·손님 → 카운터 앞판으로 허리를 가립니다
     drawChef();
-    if (state.phase === 'title') {
-      drawJars();
-      drawDish(PLATE.x, PLATE.y, ['tangerine', 'cream'], 'perfect');
-      if (art.cat) drawSprite(ctx, art.cat, 836, CUSTOMER_FEET, 168, { flip: true });
-    } else {
-      drawJars();
-      drawDish(PLATE.x, PLATE.y + Math.sin(state.plateWobble * 12) * state.plateWobble * 5, state.ticket?.added ?? [], state.ticket?.quality);
-      drawCustomer();
+    drawCustomer();
+    drawCounterMask();
+    // 카운터 위 소품
+    drawPans();
+    drawDoughPot();
+    drawTray();
+    drawPlate();
+
+    if (state.feverTime > 0) {
+      const pulse = 0.5 + Math.sin(state.time * 8) * 0.2;
+      const grad = ctx.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, H * 0.95);
+      grad.addColorStop(0, 'rgba(255, 214, 140, 0)');
+      grad.addColorStop(1, `rgba(255, 186, 112, ${0.12 + pulse * 0.1})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
     }
-    drawServe();
-    drawTicket();
-    drawTiming();
+
     particles.draw(ctx);
     floaters.draw(ctx);
+
+    drawScoreCard();
+    drawOrderCard();
+    drawPatienceBar();
+    drawBookButton();
+    drawHint();
     drawBanners();
 
     if (state.flash > 0) {
       ctx.save();
-      ctx.globalAlpha = state.flash * 0.5;
+      ctx.globalAlpha = state.flash * 0.45;
       ctx.fillStyle = '#FFF3D2';
       ctx.fillRect(0, 0, W, H);
       ctx.restore();
@@ -1296,51 +2171,129 @@ function initShop(canvas) {
 
   /* ── 입력 ─────────────────────────────────────────────── */
 
-  const togglePause = (force) => {
-    if (state.phase === 'playing') {
-      state.phase = 'paused';
-      showPanel('pause');
-      sound.stopMusic();
-    } else if (state.phase === 'paused' && force !== true) {
-      state.phase = 'playing';
-      showPanel(null);
-      sound.startMusic('shop');
-      sound.setRate(state.feverTime > 0 ? 1.16 : 1);
+  const hitRect = (point, rect, pad = 0) =>
+    point.x >= rect.x - pad &&
+    point.x <= rect.x + rect.w + pad &&
+    point.y >= rect.y - pad &&
+    point.y <= rect.y + rect.h + pad;
+
+  const hitPan = (point) => {
+    for (let i = 0; i < panCount(); i += 1) {
+      const pan = state.pans[i];
+      if (!pan) continue;
+      if (Math.abs(point.x - pan.x) <= 66 && point.y >= pan.y - 46 && point.y <= pan.y + 34) return i;
     }
+    return -1;
   };
 
-  const toggleSound = () => {
-    sound.unlock();
-    sound.setMuted(!sound.muted);
-    if (!sound.muted && state.phase === 'playing') sound.startMusic('shop');
-    syncHud();
+  const hitTile = (point) => {
+    const slots = traySlots();
+    for (let i = 0; i < slots.length; i += 1) {
+      const slot = slots[i];
+      if (point.x >= slot.x && point.x <= slot.x + TILE.w && point.y >= slot.y && point.y <= slot.y + TILE.h) return i;
+    }
+    return -1;
+  };
+
+  const hitDough = (point) => {
+    const pot = LAYOUT.dough;
+    return (
+      point.x >= pot.x - pot.w * 0.5 &&
+      point.x <= pot.x + pot.w * 0.5 &&
+      point.y >= pot.y - pot.h * 0.5 &&
+      point.y <= pot.y + pot.h * 0.6
+    );
+  };
+
+  const hitPlate = (point) => {
+    const nearPlate = (point.x - LAYOUT.plate.x) ** 2 / (80 * 80) + (point.y - LAYOUT.plate.y) ** 2 / (44 * 44) <= 1;
+    const customer = state.customer;
+    const nearCustomer =
+      Boolean(customer) &&
+      point.x >= LAYOUT.customer.x - 62 &&
+      point.x <= LAYOUT.customer.x + 62 &&
+      point.y >= LAYOUT.customer.feet - 200 &&
+      point.y <= LAYOUT.customer.feet;
+    return nearPlate || nearCustomer;
+  };
+
+  const panAction = (index) => {
+    const pan = state.pans[index];
+    if (!pan) return;
+    switch (pan.state) {
+      case 'idle':
+        pourDough(index);
+        break;
+      case 'dough':
+        setHint('오른쪽 토핑을 순서대로 눌러요', 1.6);
+        break;
+      case 'bakeFront':
+      case 'bakeBack':
+        lockTiming(pan);
+        break;
+      case 'done':
+        moveToPlate(pan);
+        break;
+      case 'burnt':
+        discardPan(pan);
+        break;
+      default:
+        break;
+    }
   };
 
   canvas.addEventListener('pointermove', (event) => {
     const point = toLogical(canvas, event, W, H);
-    state.hoverJar = jarRects.findIndex(
-      (jar) => point.x >= jar.x && point.x <= jar.x + jar.w && point.y >= jar.y - 8 && point.y <= jar.y + jar.h
-    );
-    canvas.style.cursor = state.hoverJar >= 0 || state.timing ? 'pointer' : 'default';
+    state.hoverPan = hitPan(point);
+    state.hoverTile = hitTile(point);
+    state.hoverDough = hitDough(point);
+    state.hoverBook = hitRect(point, LAYOUT.book);
+    state.hoverPlate = hitPlate(point);
+    const active =
+      state.hoverPan >= 0 ||
+      state.hoverTile >= 0 ||
+      state.hoverDough ||
+      state.hoverBook ||
+      (state.plate.length > 0 && state.hoverPlate);
+    canvas.style.cursor = state.phase === 'playing' && active ? 'pointer' : 'default';
   });
 
   canvas.addEventListener('pointerdown', (event) => {
     sound.unlock();
     if (state.phase !== 'playing') return;
-    if (state.timing) {
-      lockTiming();
+    const point = toLogical(canvas, event, W, H);
+
+    if (hitRect(point, LAYOUT.book, 2)) {
+      openBook();
       return;
     }
-    const point = toLogical(canvas, event, W, H);
-    const index = jarRects.findIndex(
-      (jar) => point.x >= jar.x && point.x <= jar.x + jar.w && point.y >= jar.y - 12 && point.y <= jar.y + jar.h
-    );
-    if (index >= 0) chooseIngredient(jarRects[index].id);
+    if (hitDough(point)) {
+      pourDough(-1);
+      return;
+    }
+    const panIndex = hitPan(point);
+    if (panIndex >= 0) {
+      panAction(panIndex);
+      return;
+    }
+    const tile = hitTile(point);
+    if (tile >= 0 && state.order) {
+      chooseIngredient(state.order.tray[tile]);
+      return;
+    }
+    if (hitPlate(point)) serve();
   });
 
   window.addEventListener('keydown', (event) => {
     if (event.repeat) return;
     const key = event.key;
+    if (state.phase === 'book') {
+      if (key === 'Escape' || key === 'Enter' || key === 'b') {
+        event.preventDefault();
+        closeBook();
+      }
+      return;
+    }
     if (key === ' ' || key === 'Enter') {
       if (state.phase === 'title' || state.phase === 'over') {
         event.preventDefault();
@@ -1349,7 +2302,15 @@ function initShop(canvas) {
       }
       if (state.phase === 'playing') {
         event.preventDefault();
-        if (state.timing) lockTiming();
+        if (key === 'Enter') {
+          serve();
+          return;
+        }
+        const urgent = state.pans
+          .filter((pan) => pan.i < panCount() && (pan.state === 'bakeFront' || pan.state === 'bakeBack'))
+          .sort((a, b) => b.temp - a.temp)[0];
+        if (urgent) lockTiming(urgent);
+        else pourDough(-1);
         return;
       }
     }
@@ -1360,24 +2321,37 @@ function initShop(canvas) {
       }
       return;
     }
+    if (key === 'b' || key === 'B') {
+      openBook();
+      return;
+    }
     if (key === 'm' || key === 'M') {
       toggleSound();
       return;
     }
-    if (state.phase === 'playing' && !state.timing) {
-      const index = Number(key) - 1;
-      if (index >= 0 && index < INGREDIENTS.length) chooseIngredient(INGREDIENTS[index].id);
+    if (state.phase !== 'playing') return;
+    if (key >= '1' && key <= '3') {
+      event.preventDefault();
+      panAction(Number(key) - 1);
+      return;
+    }
+    const lower = key.toLowerCase();
+    if (['a', 's', 'd'].includes(lower) && state.order) {
+      const index = ['a', 's', 'd'].indexOf(lower);
+      if (state.order.tray[index]) chooseIngredient(state.order.tray[index]);
     }
   });
 
   if (ui.start) ui.start.addEventListener('click', startRun);
   ui.restart.forEach((button) => button.addEventListener('click', startRun));
-  if (ui.resume) ui.resume.addEventListener('click', () => togglePause());
+  if (ui.resume) ui.resume.addEventListener('click', resume);
   if (ui.sound) ui.sound.addEventListener('click', toggleSound);
-  if (ui.pause) ui.pause.addEventListener('click', () => togglePause());
+  if (ui.pause) ui.pause.addEventListener('click', pause);
+  ui.bookOpen.forEach((button) => button.addEventListener('click', openBook));
+  ui.bookClose.forEach((button) => button.addEventListener('click', closeBook));
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && state.phase === 'playing') togglePause(true);
+    if (document.hidden && state.phase === 'playing') pause();
   });
 
   if ('ResizeObserver' in window) {
@@ -1385,23 +2359,45 @@ function initShop(canvas) {
     observer.observe(canvas.parentElement ?? canvas);
   }
   window.addEventListener('resize', () => view.resize());
+  window.addEventListener('load', () => view.resize());
+  document.fonts?.ready?.then(() => view.resize()).catch(() => {});
+  window.setTimeout(() => view.resize(), 260);
+  window.setTimeout(() => view.resize(), 900);
 
   if (ui.startBest) ui.startBest.textContent = state.best.toLocaleString('ko-KR');
+  resetPans();
   syncHud();
+  renderBook();
 
   let last = performance.now();
   const frame = (now) => {
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
     last = now;
     if (state.phase === 'playing') update(dt);
-    else if (state.phase === 'title' || state.phase === 'over') updateIdle(dt);
+    else updateIdle(dt);
     draw();
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
 
-  // 자동 점검(스크린샷·회귀 확인)에서만 읽는 상태 손잡이 — 화면에는 나오지 않습니다.
-  canvas.__quoguri = { getState: () => state };
+  // 자동 점검(스크린샷·회귀 확인)에서만 쓰는 손잡이 — 화면에는 나오지 않습니다.
+  canvas.__quoguri = {
+    getState: () => state,
+    start: startRun,
+    pourDough,
+    chooseIngredient,
+    lockTiming,
+    serve,
+    panAction,
+    moveToPlate,
+    discardPan,
+    openBook,
+    closeBook,
+    setPanTemp: (index, temp) => {
+      const pan = state.pans[index];
+      if (pan && (pan.state === 'bakeFront' || pan.state === 'bakeBack')) pan.temp = temp;
+    },
+  };
 }
 
 const canvas = document.querySelector('[data-game-canvas]');

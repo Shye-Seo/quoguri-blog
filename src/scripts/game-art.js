@@ -20,12 +20,20 @@ export function assetUrl(path) {
 
 export const ART = {
   shopBg: 'game-assets/shop-bg.jpg',
+  snackBg: 'game-assets/snack-v2/shop-counter.jpg',
   orchardBg: 'game-assets/orchard-bg.jpg',
   chef: 'game-assets/sprite-chef.png',
   quokka: 'game-assets/sprite-quokka.png',
   cat: 'game-assets/sprite-cat.png',
   bunny: 'game-assets/sprite-bunny.png',
   bear: 'game-assets/sprite-bear.png',
+  pan: 'game-assets/snack-v2/pan-empty.png',
+  plate: 'game-assets/snack-v2/plate-clean.png',
+  charChef: 'game-assets/snack-v2/char-chef.png',
+  charQuokka: 'game-assets/snack-v2/char-quokka.png',
+  charBunny: 'game-assets/snack-v2/char-bunny.png',
+  charCat: 'game-assets/snack-v2/char-cat.png',
+  charBear: 'game-assets/snack-v2/char-bear.png',
 };
 
 /**

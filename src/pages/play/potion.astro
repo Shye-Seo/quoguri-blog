@@ -2,11 +2,11 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import '../../styles/game.css';
 import { withBase, absoluteUrl } from '../../lib/site';
-import { FORMS, FAILS, BOOK, ING, INGREDIENTS } from '../../scripts/games/potion-forms.js';
+import { FORMS, FAILS, BOOK, POTIONS, ING, HINT_TIERS } from '../../scripts/games/potion-forms.js';
 
 const title = '쿼구리의 마법 시약 연구소';
 const description =
-  '레시피 힌트 노트를 보고 물약과 가루 세 가지를 순서대로 솥에 넣는 60초 퍼즐 게임. 정답이면 아이돌·요정·사장님 쿼카로 변신하고, 틀리면 대머리·귤머리 쿼카가 되어 변신 도감 12종을 모읍니다.';
+  '성질 힌트 노트로 시약 세 개를 골라 넣고, 풍로 불을 3초 유지한 뒤 솥을 세 바퀴 저어 변신시키는 퍼즐 게임. 16종 시약과 12종 변신 도감, 대성공·성공·덜 익은 변신·실패 4단 판정.';
 
 const jsonLd = [
   {
@@ -49,77 +49,36 @@ const jsonLd = [
       <p class="section-label">mini game · 마법 실험실</p>
       <h1 class="game-head__title">🧪 쿼구리의 마법 시약 연구소</h1>
       <p class="game-head__desc">
-        왼쪽 힌트 노트에 적힌 순서대로 물약과 가루를 세 개 골라 솥에 넣어요. 조합이 맞으면 아이돌·
-        요정·사장님 쿼카로 변신하고, 틀리면 대머리 쿼카나 귤머리 쿼카가 돼요. 웃긴 실패까지 도감에
-        모으는 게 진짜 목표예요.
+        노트에는 재료 이름 대신 <b>성질</b>만 적혀 있어요. 헷갈리는 시약 16종 중에서 세 개를 골라 솥에
+        넣고, 풍로 불을 40~70에 맞춰 3초 유지한 다음, 솥 위 별을 세 바퀴 저으면 변신이 완성돼요. 대성공·
+        성공·덜 익은 변신·실패, 네 갈래 결과가 도감 12칸에 차곡차곡 쌓여요.
       </p>
     </header>
 
     <section class="game-stage" aria-label="마법 시약 연구소 게임">
+      <p class="potion-rotate">📱 가로로 돌리면 노트와 솥이 훨씬 크게 보여요.</p>
       <div class="game-canvas-wrap potion-wrap">
         <canvas
           class="game-canvas"
           data-game-canvas
           width="960"
-          height="600"
+          height="540"
           tabindex="0"
-          aria-label="마법 시약 연구소 게임 화면 — 레시피 노트, 마법 솥, 재료 선반, 변신 무대"
+          aria-label="마법 시약 연구소 게임 화면 — 레시피 노트, 마법 솥과 풍로 게이지, 변신 무대, 시약 선반"
         ></canvas>
-
-        <div class="game-hud" data-game-hud>
-          <div class="hud-left">
-            <div class="hud-chip hud-chip--score">
-              <span class="hud-chip__label">점수</span>
-              <strong class="hud-chip__value" data-hud-score>0</strong>
-            </div>
-            <div class="hud-chip hud-chip--combo" data-hud-combo-wrap>
-              <span class="hud-chip__label">연속</span>
-              <strong class="hud-chip__value" data-hud-combo>0</strong>
-            </div>
-            <div class="hud-chip hud-chip--book">
-              <span class="hud-chip__label">변신 도감</span>
-              <strong class="hud-chip__value" data-hud-book>0/12</strong>
-            </div>
-          </div>
-
-          <div class="hud-mid" aria-hidden="true"></div>
-
-          <div class="hud-actions">
-            <div class="hud-chip hud-chip--time" data-hud-time-wrap>
-              <span class="hud-chip__label">남은 시간</span>
-              <strong class="hud-chip__value"><span data-hud-time>60</span><em>초</em></strong>
-            </div>
-            <button class="hud-icon-btn" type="button" data-game-sound data-on="true" aria-pressed="true" aria-label="소리 끄기">
-              <svg class="hud-icon hud-icon--on" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4.6 9.4h3.1L12 6.1v11.8l-4.3-3.3H4.6z" fill="currentColor" />
-                <path d="M15.4 8.6a5 5 0 0 1 0 6.8M17.9 6.1a8.4 8.4 0 0 1 0 11.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-              </svg>
-              <svg class="hud-icon hud-icon--off" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4.6 9.4h3.1L12 6.1v11.8l-4.3-3.3H4.6z" fill="currentColor" />
-                <path d="M15.4 9.2l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
-              </svg>
-            </button>
-            <button class="hud-icon-btn" type="button" data-game-pause aria-label="일시정지">
-              <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="7" y="5.4" width="3.6" height="13.2" rx="1.6" fill="currentColor" />
-                <rect x="13.4" y="5.4" width="3.6" height="13.2" rx="1.6" fill="currentColor" />
-              </svg>
-            </button>
-          </div>
-        </div>
 
         <div class="game-overlay" data-game-overlay>
           <div class="game-panel game-panel--potion" data-game-panel="start">
-            <p class="game-panel__kicker">60초 변신 실험</p>
+            <p class="game-panel__kicker">성질 추론 · 손맛 · 변신 도감</p>
             <h2 class="game-panel__title">쿼구리의 마법 시약 연구소</h2>
             <p class="game-panel__lede">
-              힌트 노트의 재료 세 가지를 <b>순서대로</b> 넣으면 변신 성공. 틀리면 웃긴 모습이 되지만
-              그것도 도감에 남아요.
+              노트의 성질을 읽고 시약 세 개를 <b>순서대로</b> 넣어요. 조합이 맞아도 불과 휘젓기가
+              어긋나면 반만 변해요. 하트 다섯 개를 다 쓰면 실험 끝.
             </p>
             <ul class="game-panel__rules">
-              <li><span class="rule-num">1</span>노트에 적힌 재료와 순서를 확인해요</li>
-              <li><span class="rule-num">2</span>아래 재료를 누르거나 <b>1~8</b> 키로 넣어요</li>
-              <li><span class="rule-num">3</span>세 개가 차면 솥이 알아서 끓어요</li>
+              <li><span class="rule-num">1</span>노트의 성질 힌트로 시약 세 개를 골라요</li>
+              <li><span class="rule-num">2</span>풍로를 좌우로 끌어 <b>40~70</b> 불을 3초 유지해요</li>
+              <li><span class="rule-num">3</span>솥 위 별을 <b>세 바퀴</b> 저으면 변신 완성</li>
             </ul>
             <button class="btn btn--play game-panel__cta" type="button" data-game-start>실험 시작하기</button>
             <p class="game-panel__best">
@@ -157,45 +116,77 @@ const jsonLd = [
           </div>
         </div>
 
-        <p class="game-live" data-game-live aria-live="polite">시작을 누르면 60초 실험이 시작돼요.</p>
+        <p class="game-live" data-game-live aria-live="polite">시작을 누르면 첫 의뢰가 들어와요.</p>
       </div>
 
-      <div class="game-pads potion-pads" aria-label="재료 넣기 단추">
-        {INGREDIENTS.map((item) => (
-          <button class="potion-btn" type="button" data-jar={item.id} style={`--jar:${item.color}`}>
-            <span class="potion-btn__key">{item.key}</span>
-            <span class="potion-btn__label">{item.short}</span>
-          </button>
-        ))}
-      </div>
-
-      <div class="game-underbar">
-        <p class="game-keys">
-          <span><kbd>1</kbd>~<kbd>8</kbd> 재료 넣기</span>
-          <span><kbd>Z</kbd> 마지막 재료 빼기</span>
-          <span><kbd>P</kbd> 일시정지</span>
-          <span><kbd>M</kbd> 소리</span>
+      <div class="potion-toolbar">
+        <p class="potion-toolbar__hint">
+          <span><b>1~9·0</b> 시약 넣기</span>
+          <span><b>Z</b> 마지막 시약 빼기</span>
+          <span><b>← →</b> 불 세기</span>
+          <span><b>별 링</b> 드래그로 휘젓기</span>
+          <span><b>P</b> 일시정지</span>
+          <span><b>M</b> 소리</span>
         </p>
-        <p class="game-mobile-hint">휴대폰에서는 솥 아래 재료를 직접 눌러요. 트레이를 누르면 마지막 재료가 빠져요.</p>
+        <div class="potion-toolbar__buttons">
+          <button class="hud-icon-btn" type="button" data-game-sound data-on="true" aria-pressed="true" aria-label="소리 끄기">
+            <svg class="hud-icon hud-icon--on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.6 9.4h3.1L12 6.1v11.8l-4.3-3.3H4.6z" fill="currentColor" />
+              <path d="M15.4 8.6a5 5 0 0 1 0 6.8M17.9 6.1a8.4 8.4 0 0 1 0 11.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <svg class="hud-icon hud-icon--off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.6 9.4h3.1L12 6.1v11.8l-4.3-3.3H4.6z" fill="currentColor" />
+              <path d="M15.4 9.2l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button class="hud-icon-btn" type="button" data-game-pause aria-label="일시정지">
+            <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="7" y="5.4" width="3.6" height="13.2" rx="1.6" fill="currentColor" />
+              <rect x="13.4" y="5.4" width="3.6" height="13.2" rx="1.6" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
       </div>
+
+      <p class="game-mobile-hint">
+        휴대폰에서는 선반의 병을 누르고, 풍로 게이지를 좌우로 끌고, 솥 위 별을 빙글빙글 돌려요.
+      </p>
     </section>
 
     <section class="book-section" aria-labelledby="book-title">
       <div class="game-info__head">
         <p class="section-label">collection</p>
-        <h2 class="game-info__title" id="book-title">변신 도감 <span><span data-book-count>0</span>/<span data-book-total>12</span></span></h2>
+        <h2 class="game-info__title" id="book-title">
+          변신 도감 <span><span data-book-count>0</span>/<span data-book-total>12</span></span>
+        </h2>
         <p class="book-section__lede">
-          성공 6종은 레시피를 맞혀야, 실패 6종은 일부러 틀려야 만날 수 있어요. 한 번 본 모습은 이
-          브라우저에 남아요.
+          정답 조합에 조작까지 완벽하면 <b>대성공</b>, 조합은 맞고 손이 조금 어긋나면 <b>성공</b>, 불이 넘치면
+          <b>덜 익은 변신</b>, 조합을 틀리면 <b>실패</b>. 먹을 수 있는 시약만 넣으면 제빵사 보너스가 나와요.
         </p>
       </div>
 
       <ul class="book-grid">
         {BOOK.map((entry) => (
-          <li class={`book-card book-card--${entry.grade}`} data-book-card={entry.id} style={`--accent:${entry.accent}`}>
-            <span class="book-card__slot" aria-hidden="true">{entry.grade === 'success' ? '★' : '?'}</span>
+          <li
+            class={`book-card book-card--${entry.grade}`}
+            data-book-card={entry.id}
+            style={`--accent:${entry.accent}`}
+          >
+            <span class="book-card__frame" aria-hidden="true">
+              <img
+                class="book-card__sprite"
+                src={withBase('/' + entry.sprite)}
+                alt=""
+                width="96"
+                height="96"
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="book-card__slot">{entry.grade === 'grand' ? '★' : entry.grade === 'success' ? '✦' : '?'}</span>
+            </span>
             <strong class="book-card__name">{entry.name}</strong>
             <span class="book-card__hint">{entry.line}</span>
+            <span class="book-card__recipe" data-book-recipe></span>
           </li>
         ))}
       </ul>
@@ -210,29 +201,29 @@ const jsonLd = [
       <div class="item-grid">
         <article class="item-card">
           <span class="item-card__mark" aria-hidden="true">📜</span>
-          <h3>노트를 먼저</h3>
-          <p>왼쪽 노트에 만드는 물약과 재료 세 단계가 적혀 있어요. 순서까지 똑같아야 해요.</p>
+          <h3>성질로 고르기</h3>
+          <p>노트에는 재료 이름이 아니라 성질이 적혀요. 같은 색·비슷한 모양의 함정 시약이 섞여 있어요.</p>
         </article>
         <article class="item-card item-card--gold">
-          <span class="item-card__mark" aria-hidden="true">🧪</span>
-          <h3>세 개를 넣으면</h3>
-          <p>세 번째 재료를 넣는 순간 솥이 끓어요. 그 전에 트레이를 눌러 되돌릴 수 있어요.</p>
-        </article>
-        <article class="item-card item-card--bad">
-          <span class="item-card__mark" aria-hidden="true">💥</span>
-          <h3>틀리면</h3>
-          <p>연속 기록이 끊기고 3초를 잃어요. 점수도 20점 줄지만 실패 변신이 도감에 남아요.</p>
+          <span class="item-card__mark" aria-hidden="true">🔥</span>
+          <h3>불 3초 유지</h3>
+          <p>풍로를 좌우로 끌어 40~70 사이를 3초 지켜요. 80을 넘으면 거품이 넘쳐 스택이 쌓이고, 두 번이면 반만 변해요.</p>
         </article>
         <article class="item-card item-card--special">
-          <span class="item-card__mark" aria-hidden="true">⭐</span>
-          <h3>연속 성공</h3>
-          <p>연속으로 맞히면 한 번에 120점부터 최대 360점까지 받아요. 60초 안에 몇 번이나 변신할까요?</p>
+          <span class="item-card__mark" aria-hidden="true">🌀</span>
+          <h3>세 바퀴 휘젓기</h3>
+          <p>솥 위 별 링을 따라 원을 세 바퀴 그려요. 방향을 갑자기 바꾸면 정확도가 깎여 대성공이 멀어져요.</p>
+        </article>
+        <article class="item-card item-card--bad">
+          <span class="item-card__mark" aria-hidden="true">💔</span>
+          <h3>하트 다섯 개</h3>
+          <p>실패하거나 반만 변하면 하트가 하나 줄어요. 하트가 다 닳으면 그 판이 끝나요.</p>
         </article>
       </div>
 
       <div class="game-info__split">
         <div class="score-table">
-          <h3>정답 레시피 6가지</h3>
+          <h3>정답 조합 8가지</h3>
           <ul>
             {FORMS.map((form) => (
               <li>
@@ -243,18 +234,36 @@ const jsonLd = [
           </ul>
         </div>
         <div class="game-info__note">
-          <h3>실패 변신 6가지</h3>
+          <h3>실패·반변신·보너스 4종</h3>
           <ul class="fail-list">
             {FAILS.map((fail) => (
               <li><b>{fail.name}</b> — {fail.line}</li>
             ))}
           </ul>
-          <h3>이 게임에 대해</h3>
+          <h3>노트 난이도</h3>
+          <ul class="fail-list">
+            {HINT_TIERS.map((tier) => (
+              <li><b>{tier.tier}단계 · {tier.label}</b> — {tier.note}</li>
+            ))}
+          </ul>
+          <h3>점수</h3>
           <p>
-            16비트 픽셀 아트로 그린 마법 실험실이에요. 소리는 오른쪽 위 단추로 끌 수 있고, 동작 줄이기를
-            켜 두면 거품과 반짝임이 조금 가벼워져요.
+            기본 120점에 연속 보너스(최대 240점), 대성공은 두 배. 쪽지 힌트를 쓰면 그 의뢰 점수는 60%만
+            들어가요. 쪽지 힌트로 숨은 성질 한 줄을 열 수 있어요.
           </p>
         </div>
+      </div>
+
+      <div class="score-table potion-shelf-list">
+        <h3>시약 16종</h3>
+        <ul>
+          {POTIONS.map((item) => (
+            <li>
+              <span style={`color:${item.color}`}>{item.name}</span>
+              <b>{item.prop}</b>
+            </li>
+          ))}
+        </ul>
       </div>
 
       <p class="game-back">
@@ -268,80 +277,109 @@ const jsonLd = [
   </div>
 
   <style>
-    /* 좁은 화면에서는 HUD가 한 줄로 줄어들도록 칩 하나를 접습니다 (값은 아래 정보 카드에 있어요). */
-    @media (max-width: 640px) {
-      .hud-chip--book {
-        display: none;
-      }
-    }
-
     .potion-wrap {
       background: #2b2138;
     }
 
-    .hud-chip--book .hud-chip__value {
-      color: #7a5ab8;
+    .potion-wrap .game-canvas {
+      aspect-ratio: 960 / 540;
     }
 
-    .hud-chip--time.is-low {
-      background: rgba(255, 226, 222, 0.96);
+    /* 세로 화면에서는 시작 카드가 캔버스 안에 들어가도록 접습니다 */
+    @media (max-width: 720px) {
+      /* 카드가 캔버스보다 길어도 위에서부터 읽고 스크롤할 수 있게 */
+      .game-overlay {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        overflow-y: auto;
+        padding: 8px;
+      }
+
+      .game-panel--potion {
+        padding: 10px 12px;
+      }
+
+      .game-panel--potion .game-panel__kicker {
+        display: none;
+      }
+
+      .game-panel--potion .game-panel__title {
+        margin-top: 0;
+        font-size: 15px;
+      }
+
+      .game-panel--potion .game-panel__lede {
+        display: none;
+      }
+
+      /* 좁은 화면에서는 규칙 목록을 접고 제목·시작 단추만 남깁니다 (규칙은 아래 안내 섹션에 있어요) */
+      .game-panel--potion .game-panel__rules {
+        display: none;
+      }
+
+      .game-panel--potion .game-panel__cta {
+        margin-top: 8px;
+        padding: 7px 14px;
+        font-size: 12px;
+      }
+
+      .game-panel--potion .game-panel__best {
+        display: none;
+      }
     }
 
-    .hud-chip--time.is-low .hud-chip__value {
-      color: #c2554c;
+    .potion-rotate {
+      display: none;
+      margin: 0 0 6px;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    @media (max-width: 720px) and (orientation: portrait) {
+      .potion-rotate {
+        display: block;
+      }
     }
 
     .game-panel--potion {
       background: rgba(255, 250, 240, 0.97);
     }
 
-    .potion-pads {
-      display: grid;
-      grid-template-columns: repeat(8, minmax(0, 1fr));
-      gap: 8px;
-      padding: 0;
-      background: none;
-    }
-
-    .potion-btn {
+    /* 캔버스 아래 도구 줄 — 점수·하트 HUD는 캔버스 안에 그립니다 */
+    .potion-toolbar {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      gap: 3px;
-      padding: 9px 4px 8px;
-      border: 1px solid rgba(126, 90, 64, 0.16);
-      border-radius: 14px;
-      background: rgba(255, 252, 245, 0.92);
-      box-shadow: 0 6px 14px -12px rgba(88, 58, 40, 0.9);
-      color: #4a3529;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .potion-toolbar__hint {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      margin: 0;
+      font-family: var(--px-dot-font, 'Galmuri11', sans-serif);
       font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      color: rgba(74, 53, 41, 0.72);
     }
 
-    .potion-btn::before {
-      content: '';
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: var(--jar);
-      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.12);
+    .potion-toolbar__hint b {
+      color: #4a3529;
     }
 
-    .potion-btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 10px 18px -12px rgba(88, 58, 40, 0.9);
+    .potion-toolbar__buttons {
+      display: flex;
+      gap: 6px;
     }
 
-    .potion-btn:active {
-      transform: translateY(1px) scale(0.98);
-    }
-
-    .potion-btn__key {
-      font-size: 10px;
-      font-weight: 700;
-      color: rgba(110, 82, 64, 0.55);
+    .game-mobile-hint {
+      margin: -4px 0 0;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--ink-3);
     }
 
     .book-section {
@@ -350,7 +388,7 @@ const jsonLd = [
 
     .book-section__lede {
       margin-top: 10px;
-      max-width: 46em;
+      max-width: 50em;
       font-size: 14px;
       line-height: 1.7;
       color: var(--ink-3);
@@ -358,7 +396,7 @@ const jsonLd = [
 
     .book-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
       gap: 10px;
       margin: 18px 0 0;
       padding: 0;
@@ -369,24 +407,49 @@ const jsonLd = [
       display: flex;
       flex-direction: column;
       gap: 3px;
-      padding: 13px 14px;
-      border-radius: 14px;
-      border: 1px dashed rgba(126, 90, 64, 0.22);
+      padding: 12px 13px 13px;
+      border-radius: 8px;
+      border: 2px dashed rgba(126, 90, 64, 0.28);
       background: rgba(255, 252, 245, 0.72);
       color: rgba(74, 53, 41, 0.5);
     }
 
+    .book-card__frame {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 96px;
+      margin-bottom: 6px;
+      border-radius: 6px;
+      background: rgba(126, 90, 64, 0.07);
+      overflow: hidden;
+    }
+
+    .book-card__sprite {
+      width: auto;
+      height: 92px;
+      image-rendering: pixelated;
+      filter: brightness(0) saturate(0);
+      opacity: 0.18;
+      transition: filter 0.25s ease, opacity 0.25s ease;
+    }
+
     .book-card__slot {
+      position: absolute;
+      top: 4px;
+      left: 6px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 28px;
-      height: 28px;
-      margin-bottom: 4px;
-      border-radius: 9px;
-      background: rgba(126, 90, 64, 0.08);
-      font-size: 15px;
-      font-weight: 800;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      background: rgba(255, 252, 245, 0.82);
+      font-family: var(--px-dot-font, 'Galmuri11', sans-serif);
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(74, 53, 41, 0.5);
     }
 
     .book-card__name {
@@ -398,8 +461,16 @@ const jsonLd = [
       font-size: 11.5px;
       line-height: 1.5;
       color: rgba(74, 53, 41, 0.42);
-      filter: blur(2.6px);
+      filter: blur(2.4px);
       user-select: none;
+    }
+
+    .book-card__recipe {
+      min-height: 15px;
+      font-family: var(--px-dot-font, 'Galmuri11', sans-serif);
+      font-size: 10.5px;
+      letter-spacing: 0;
+      color: rgba(74, 53, 41, 0.6);
     }
 
     .book-card.is-found {
@@ -410,6 +481,11 @@ const jsonLd = [
       box-shadow: 0 10px 20px -18px color-mix(in srgb, var(--accent) 80%, transparent);
     }
 
+    .book-card.is-found .book-card__sprite {
+      filter: none;
+      opacity: 1;
+    }
+
     .book-card.is-found .book-card__slot {
       background: color-mix(in srgb, var(--accent) 26%, #fff);
       color: #4a3529;
@@ -418,6 +494,12 @@ const jsonLd = [
     .book-card.is-found .book-card__hint {
       filter: none;
       color: rgba(74, 53, 41, 0.66);
+    }
+
+    .book-card--grand.is-found {
+      box-shadow:
+        0 0 0 2px #e8b03c inset,
+        0 10px 20px -18px color-mix(in srgb, var(--accent) 80%, transparent);
     }
 
     .fail-list {
@@ -434,14 +516,32 @@ const jsonLd = [
       color: #4a3529;
     }
 
+    .potion-shelf-list {
+      margin-top: 22px;
+    }
+
+    .potion-shelf-list ul {
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      display: grid;
+      gap: 6px 22px;
+    }
+
     .game-back__sep {
       margin: 0 8px;
       color: rgba(110, 82, 64, 0.4);
     }
 
     @media (max-width: 760px) {
-      .potion-pads {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+      .book-grid {
+        grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      }
+
+      .book-card__frame {
+        height: 78px;
+      }
+
+      .book-card__sprite {
+        height: 74px;
       }
 
       .game-back {

@@ -1481,3 +1481,12 @@
     font-size: 8px;
   }
 }
+
+/* ── 간식가게: 점수·콤보·하트는 캔버스 안 도트 카드가 그립니다 ─────────
+ * HTML 칩과 겹쳐 두 번 보이지 않도록 왼쪽/가운데 HUD는 숨기고
+ * 소리·일시정지 단추만 남깁니다.
+ */
+.game-page--snack .hud-left,
+.game-page--snack .hud-mid {
+  display: none;
+}

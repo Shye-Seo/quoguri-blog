@@ -5,7 +5,7 @@ import { absoluteUrl, asset, withBase } from '../../lib/site';
 
 const title = '쿼구리의 외출준비';
 const description =
-  '100초 안에 방을 뒤져 소지품 다섯 개를 찾는 픽셀 방탈출 미니게임. 손전등으로 침대 밑을 비추고, 열쇠로 잠긴 서랍을 열어 빈티지 디카·립스틱·보조배터리·차키·파우치를 챙겨 현관으로 나가요.';
+  '100초 안에 침실·드레스룸·거실을 오가며 소지품 다섯 개를 찾는 픽셀 방탈출 미니게임. 옷장은 옷을 밀치고, 침대 밑은 손전등으로 훑고, 잠긴 서랍은 열쇠로 열어 빈티지 디카·립스틱·보조배터리·차키·파우치를 챙겨 현관으로 나가요.';
 
 const jsonLd = [
   {
@@ -14,7 +14,7 @@ const jsonLd = [
     name: title,
     url: absoluteUrl('/play/outing/'),
     description,
-    genre: ['방탈출', '캐주얼', '타임어택'],
+    genre: ['방탈출', '캐주얼', '타임어택', '찾기'],
     gamePlatform: 'Web browser',
     applicationCategory: 'Game',
     operatingSystem: 'Any',
@@ -34,11 +34,17 @@ const jsonLd = [
 ];
 
 const items = [
-  { name: '빈티지 디카', img: 'item-digicam', where: '침대 위' },
-  { name: '립스틱', img: 'item-lipstick', where: '화장대 위' },
-  { name: '보조배터리', img: 'item-battery', where: '잠긴 화장대 서랍' },
-  { name: '차키', img: 'item-carkey', where: '협탁 서랍' },
-  { name: '파우치', img: 'item-pouch', where: '소파 쿠션 밑' },
+  { name: '빈티지 디카', img: 'item-digicam' },
+  { name: '립스틱', img: 'item-lipstick' },
+  { name: '보조배터리', img: 'item-battery' },
+  { name: '차키', img: 'item-carkey' },
+  { name: '파우치', img: 'item-pouch' },
+];
+
+const rooms = [
+  { name: '침실', note: '침대 · 협탁 · 화장대 · 벽 책장', tool: '손전등 · 열쇠' },
+  { name: '드레스룸', note: '옷장 · 화장대 서랍 · 니트 더미 · 거울', tool: '갈고리' },
+  { name: '거실·현관', note: '소파 · 책장 · 신발장 · 문', tool: '마무리' },
 ];
 ---
 
@@ -56,8 +62,9 @@ const items = [
       <p class="section-label">mini game · 외출</p>
       <h1 class="game-head__title">🧳 쿼구리의 외출준비</h1>
       <p class="game-head__desc">
-        약속 시간은 다가오는데 방은 엉망이에요. 100초 안에 방을 뒤져 소지품 다섯 개를 모두 찾고
-        현관으로 나가야 해요. 침대 밑은 어두워서 손전등이, 화장대 서랍은 열쇠가 필요해요.
+        약속 시간은 다가오는데 방은 엉망이에요. 100초 안에 침실 → 드레스룸 → 거실을 오가며 소지품
+        다섯 개를 찾고, 신발을 신고 현관문을 열어야 해요. 가구는 한 번 열고 한 번 더 뒤져야 하고,
+        손전등·갈고리·열쇠는 그 자리에 먼저 찾아야 쓸 수 있어요.
       </p>
     </header>
 
@@ -69,27 +76,32 @@ const items = [
           width="960"
           height="600"
           tabindex="0"
-          aria-label="외출준비 게임 화면 — 침대·화장대·소파가 있는 방"
+          aria-label="외출준비 게임 화면 — 침실·드레스룸·거실 세 방을 오가며 소지품을 찾는 화면"
         ></canvas>
 
         <div class="game-overlay" data-game-overlay>
-          <div class="game-panel" data-game-panel="start">
-            <p class="game-panel__kicker">100초 타임어택</p>
+          <div class="game-panel outing-panel" data-game-panel="start">
+            <p class="outing-panel__kicker">100초 타임어택 · 방 3칸</p>
             <h2 class="game-panel__title">쿼구리의 외출준비</h2>
-            <p class="game-panel__lede">
-              방 안의 물건을 눌러 뒤져 보세요. 손전등과 열쇠를 먼저 찾아야 나머지도 찾을 수 있어요.
-            </p>
-            <ul class="game-panel__rules">
-              <li><span class="rule-num">1</span>방 안의 <b>가구·물건</b>을 눌러 뒤져요</li>
-              <li><span class="rule-num">2</span>찾은 도구는 <b>아래 도구 칸</b>에서 골라 들어요</li>
-              <li><span class="rule-num">3</span>소지품 <b>5개</b>를 다 챙기면 현관으로!</li>
+            <ul class="outing-rules">
+              <li><b>방 3칸</b> — 좌우 화살표(또는 ←/→)로 침실·드레스룸·거실을 옮겨요</li>
+              <li><b>2단계 뒤지기</b> — 가구를 열고, 안쪽을 한 번 더 뒤져요. 옷은 좌우로 밀치고, 어두운 밑은 빛으로 훑고, 깊은 틈은 갈고리로 끌어와요</li>
+              <li><b>도구 3종</b> — 손전등·갈고리·열쇠를 먼저 찾아 도구 칸에 들고 써요</li>
+              <li><b>함정 6종</b> — 양말·리모컨·과자봉지가 나오면 0.5초를 잃어요</li>
+              <li><b>마무리</b> — 소지품 5개를 다 챙기면 신발을 고르고 문을 1.5초 잡아당겨요</li>
             </ul>
-            <button class="btn btn--play game-panel__cta" type="button" data-game-start>외출 준비 시작</button>
-            <p class="game-panel__best">최고 기록 <strong data-start-best>아직 기록 없음</strong> · 100초 도전</p>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-start>
+              외출 준비 시작
+            </button>
+            <p class="outing-panel__meta">
+              최고 점수 <strong data-start-best>아직 기록 없음</strong> ·
+              최단 클리어 <strong data-start-time>아직 기록 없음</strong> ·
+              도감 <strong data-book-count>0 / 12</strong>
+            </p>
           </div>
 
-          <div class="game-panel" data-game-panel="pause" hidden>
-            <p class="game-panel__kicker">일시정지</p>
+          <div class="game-panel outing-panel" data-game-panel="pause" hidden>
+            <p class="outing-panel__kicker">일시정지</p>
             <h2 class="game-panel__title">잠깐 숨 고르기</h2>
             <p class="game-panel__lede">시간은 멈춰 있어요. 준비되면 이어서 챙겨요.</p>
             <div class="game-panel__actions">
@@ -98,26 +110,33 @@ const items = [
             </div>
           </div>
 
-          <div class="game-panel" data-game-panel="win" hidden>
-            <p class="game-panel__kicker">외출 성공</p>
+          <div class="game-panel outing-panel" data-game-panel="win" hidden>
+            <p class="outing-panel__kicker">외출 성공</p>
             <h2 class="game-panel__title">준비 완료! 문을 열었어</h2>
-            <div class="game-result">
-              <div class="game-result__main">
+            <div class="outing-result">
+              <div class="outing-result__time">
                 <span>남은 시간</span>
                 <strong data-final-time>00:00</strong>
               </div>
-              <div class="game-result__grid">
+              <div class="outing-result__grid">
                 <div><span>점수</span><b data-final-score>0</b></div>
-                <div><span>등급</span><b class="game-result__rank" data-final-rank>S</b></div>
+                <div><span>등급</span><b class="outing-result__rank" data-final-rank>S</b></div>
                 <div><span>최고 점수</span><b data-final-best>0</b></div>
               </div>
             </div>
             <p class="game-panel__lede" data-final-comment>완벽해!</p>
-            <button class="btn btn--play game-panel__cta" type="button" data-game-restart>한 번 더 준비하기</button>
-            <p class="game-panel__best">기록은 이 브라우저에만 저장돼요</p>
+            <p class="outing-panel__detail" data-final-detail>보너스 0개 · 함정 0번</p>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-restart>
+              한 번 더 준비하기
+            </button>
+            <p class="outing-panel__meta">기록은 이 브라우저에만 저장돼요</p>
+            <div class="outing-book">
+              <p class="outing-book__head">소지품 도감 <strong data-book-count>0 / 12</strong></p>
+              <div class="outing-book__list" data-book-list></div>
+            </div>
           </div>
 
-          <div class="game-panel game-panel--ending" data-game-panel="fail" hidden>
+          <div class="game-panel outing-panel outing-panel--fail" data-game-panel="fail" hidden>
             <img
               class="game-ending__pic"
               src={asset('/game-assets/new-games/outing/quokka-pajama.png')}
@@ -125,31 +144,46 @@ const items = [
               width="150"
               height="150"
             />
-            <p class="game-panel__kicker">시간 초과</p>
+            <p class="outing-panel__kicker">시간 초과</p>
             <h2 class="game-panel__title">잠옷 바람 엔딩</h2>
             <p class="game-panel__lede">
               약속 시간을 넘겼어요. 쿼구리는 잠옷 바람으로 베란다에 서 있답니다.
             </p>
-            <p class="game-panel__best">
+            <p class="outing-panel__detail">
               찾은 소지품 <strong data-fail-count>0 / 5</strong><br />
-              못 챙긴 것 <strong data-fail-missing>—</strong>
+              못 챙긴 것 <strong data-fail-missing>—</strong><br />
+              보너스 · 함정 <strong data-fail-bonus>0개 · 0번</strong>
             </p>
-            <button class="btn btn--play game-panel__cta" type="button" data-game-restart>다시 준비하기</button>
+            <button class="btn btn--play game-panel__cta" type="button" data-game-restart>
+              다시 준비하기
+            </button>
+            <div class="outing-book">
+              <p class="outing-book__head">소지품 도감 <strong data-book-count>0 / 12</strong></p>
+              <div class="outing-book__list" data-book-list></div>
+            </div>
           </div>
         </div>
 
         <p class="game-live" data-game-live aria-live="polite">시작을 누르면 100초가 흘러요.</p>
+
+        <div class="outing-rotate" aria-hidden="true">
+          <span class="outing-rotate__icon">⟳</span>
+          <p>휴대폰은 <b>가로로</b> 돌려 주세요</p>
+        </div>
       </div>
 
       <div class="game-underbar">
         <p class="game-keys">
-          <span><kbd>클릭</kbd> 물건 뒤지기</span>
-          <span><kbd>1</kbd> 손전등</span>
-          <span><kbd>2</kbd> 열쇠</span>
-          <span><kbd>Space</kbd> 현관 나가기</span>
+          <span><kbd>클릭</kbd> 열고 뒤지기</span>
+          <span><kbd>드래그</kbd> 옷 밀치기 · 갈고리</span>
+          <span><kbd>←</kbd><kbd>→</kbd> 방 이동</span>
+          <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 도구</span>
+          <span><kbd>Space</kbd> 문 열기(1.5초)</span>
           <span><kbd>P</kbd> 일시정지</span>
         </p>
-        <p class="game-mobile-hint">휴대폰에서는 화면을 그대로 눌러요. 도구 칸도 눌러서 골라요.</p>
+        <p class="game-mobile-hint">
+          휴대폰에서는 화면을 그대로 누르고, 옷 밀치기·갈고리는 손가락으로 밀어요.
+        </p>
       </div>
     </section>
 
@@ -157,6 +191,9 @@ const items = [
       <div class="game-info__head">
         <p class="section-label">items</p>
         <h2 class="game-info__title" id="outing-items-title">챙겨야 할 소지품 다섯</h2>
+        <p class="game-info__note-line">
+          위치는 판마다 바뀌어요. 어느 방에 있든 세 방을 모두 뒤져야 다 찾을 수 있어요.
+        </p>
       </div>
 
       <div class="item-grid item-grid--five">
@@ -172,7 +209,6 @@ const items = [
                 loading="lazy"
               />
               <h3>{item.name}</h3>
-              <p>{item.where}</p>
             </article>
           ))
         }
@@ -180,23 +216,30 @@ const items = [
 
       <div class="game-info__split">
         <div class="score-table">
-          <h3>이런 순간이 있어요</h3>
+          <h3>방마다 이런 것들이 있어요</h3>
           <ul>
-            <li><span>손전등</span><b>책장 위칸 — 침대 밑을 비출 수 있어요</b></li>
-            <li><span>열쇠</span><b>손전등으로 침대 밑을 봐야 나와요</b></li>
-            <li><span>잠긴 서랍</span><b>열쇠를 들고 열면 보조배터리가 나와요</b></li>
-            <li><span>잠옷 엔딩</span><b>100초를 넘기면 잠옷 바람으로 끝나요</b></li>
+            {
+              rooms.map((room) => (
+                <li>
+                  <span>{room.name}</span>
+                  <b>
+                    {room.note} · {room.tool}
+                  </b>
+                </li>
+              ))
+            }
           </ul>
         </div>
         <div class="game-info__note">
           <h3>이 게임에 대해</h3>
           <p>
-            방 그림은 16비트 픽셀 아트로 그렸고, 소지품은 하나하나 잘라 투명하게 다듬었어요.
-            물건 위에 마우스를 올리면 이름이 뜨고, 이미 뒤진 곳은 표시가 남아요.
+            방 그림은 16비트 픽셀 아트로 그렸고, 소지품·도구·함정은 하나하나 잘라 투명하게 다듬었어요.
+            가구에 마우스를 올리면 이름이 뜨고, 이미 뒤진 곳에는 체크가 남아요.
           </p>
           <p>
-            최고 점수는 이 브라우저에만 남고, 소리는 오른쪽 위 단추로 끌 수 있어요.
-            움직임이 부담스러우면 기기 설정의 '동작 줄이기'를 켜 두면 화면 흔들림이 조금 가벼워져요.
+            소지품 5개를 다 챙기면 보너스 2개(은 귀걸이·벨벳 머리끈)와 무함정 클리어 200점이 더해져요.
+            최고 점수·최단 클리어 시간·도감은 이 브라우저에만 남고, 소리는 오른쪽 위 단추로 끌 수 있어요.
+            기기 설정의 ‘동작 줄이기’를 켜면 화면 흔들림이 줄고 판정이 조금 넉넉해져요.
           </p>
         </div>
       </div>
@@ -216,6 +259,160 @@ const items = [
   </script>
 
   <style>
+    /* 이 페이지의 패널만 도트 카드 느낌으로 (다른 게임 패널은 그대로) */
+    .outing-panel {
+      border-radius: 0;
+      border: 3px solid #6b4f45;
+      background: #fff8e6;
+      box-shadow: 5px 5px 0 rgba(58, 38, 26, 0.32);
+      font-family: 'Galmuri11', 'Paperlogy', system-ui, sans-serif;
+      color: #4a3529;
+    }
+    .outing-panel__kicker {
+      display: inline-block;
+      padding: 3px 8px;
+      border: 2px solid #6b4f45;
+      border-radius: 0;
+      background: #ffe9ae;
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      color: #4a3529;
+    }
+    .outing-rules {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+      font-size: 11.5px;
+      line-height: 1.62;
+    }
+    .outing-rules li {
+      padding-left: 10px;
+      border-left: 3px solid #ffd98e;
+      color: #6b4f45;
+    }
+    .outing-rules b {
+      color: #3f2c22;
+      font-weight: 700;
+    }
+    .outing-panel__meta {
+      margin-top: 8px;
+      font-size: 10.5px;
+      line-height: 1.6;
+      color: #8a7264;
+      text-align: center;
+    }
+    .outing-panel__meta strong {
+      color: #4a3529;
+      font-weight: 700;
+    }
+    .outing-panel__detail {
+      margin-top: 6px;
+      font-size: 11px;
+      line-height: 1.7;
+      color: #7a6152;
+      text-align: center;
+    }
+    .outing-panel__detail strong {
+      color: #4a3529;
+    }
+    .outing-result {
+      margin: 12px 0 0;
+      padding: 10px;
+      border: 2px solid #6b4f45;
+      background: #fffdf5;
+    }
+    .outing-result__time {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #7a6152;
+    }
+    .outing-result__time strong {
+      font-size: 26px;
+      color: #4a3529;
+    }
+    .outing-result__grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 2px dashed rgba(107, 79, 69, 0.35);
+      font-size: 11px;
+      color: #7a6152;
+      text-align: center;
+    }
+    .outing-result__grid b {
+      display: block;
+      margin-top: 2px;
+      font-size: 16px;
+      color: #4a3529;
+    }
+    .outing-result__rank {
+      color: #c99226;
+    }
+    .outing-book {
+      margin-top: 12px;
+    }
+    .outing-book__head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #7a6152;
+    }
+    .outing-book__head strong {
+      color: #4a3529;
+    }
+    .outing-book__list {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .outing-book__cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 3px 2px;
+      border: 2px solid rgba(107, 79, 69, 0.25);
+      background: #fffdf5;
+      font-size: 8.5px;
+      line-height: 1.2;
+      color: #8a7264;
+      text-align: center;
+    }
+    .outing-book__cell img {
+      width: 24px;
+      height: 24px;
+      image-rendering: pixelated;
+      filter: grayscale(1) opacity(0.28);
+    }
+    .outing-book__cell[data-on='true'] {
+      border-color: #c99226;
+      background: #fff4d8;
+      color: #4a3529;
+    }
+    .outing-book__cell[data-on='true'] img {
+      filter: none;
+    }
+    .outing-book__cell[data-sil='true'] img {
+      filter: brightness(0.35) opacity(0.6);
+    }
+    .outing-panel--fail {
+      text-align: center;
+    }
+    .game-ending__pic {
+      image-rendering: pixelated;
+      width: 104px;
+      height: auto;
+      margin: -4px auto 4px;
+      display: block;
+    }
     .item-grid--five {
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     }
@@ -225,15 +422,74 @@ const items = [
       image-rendering: pixelated;
       margin-bottom: 8px;
     }
-    .game-panel--ending {
-      text-align: center;
+    /* 가로가 짧은 화면(휴대폰 가로)에서는 캔버스를 화면 높이에 맞춰 줄입니다 */
+    @media (orientation: landscape) and (max-height: 620px) {
+      .game-stage {
+        gap: 8px;
+      }
+      .game-stage .game-canvas-wrap {
+        display: grid;
+        place-items: center;
+      }
+      .game-stage .game-canvas {
+        width: auto;
+        height: min(calc(100vh - 88px), 600px);
+        max-width: 100%;
+      }
     }
-    .game-ending__pic {
-      image-rendering: pixelated;
-      width: 116px;
-      height: auto;
-      margin: -6px auto 4px;
-      display: block;
+
+    /* 세로 화면에서는 가로로 돌리도록 안내 (캔버스가 960×600이라) */
+    .outing-rotate {
+      display: none;
+    }
+    @media (max-width: 900px) and (orientation: portrait) {
+      .outing-rotate {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: #fff8e6;
+        border: 3px solid #6b4f45;
+        color: #4a3529;
+        font-family: 'Galmuri11', 'Paperlogy', system-ui, sans-serif;
+        font-size: 14px;
+        text-align: center;
+      }
+      .outing-rotate__icon {
+        font-size: 34px;
+        line-height: 1;
+        animation: outing-rotate-spin 2.4s ease-in-out infinite;
+      }
+      .outing-rotate p {
+        margin: 0;
+      }
+      .outing-rotate b {
+        color: #c95d75;
+      }
+    }
+    @keyframes outing-rotate-spin {
+      0%,
+      40% {
+        transform: rotate(0deg);
+      }
+      70%,
+      100% {
+        transform: rotate(180deg);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .outing-rotate__icon {
+        animation: none;
+      }
+    }
+    .game-info__note-line {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: #8a7264;
     }
   </style>
 </BaseLayout>

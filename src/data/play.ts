@@ -41,7 +41,7 @@ export const playGames: PlayGame[] = [
     thumbPath: 'game-assets/new-games/potion/lab-bg-thumb.jpg',
     emoji: '🧪',
     title: '쿼구리의 마법 시약 연구소',
-    summary: '레시피 노트대로 물약과 가루 세 개를 넣어 변신 도감 12종을 모으는 퍼즐.',
+    summary: '성질 힌트로 시약 세 개를 고르고 불 세기·휘젓기까지 마쳐 변신 도감 12종을 모으는 퍼즐.',
     tag: '퍼즐 · 수집',
     accent: '#9A7BD6',
     isNew: true,

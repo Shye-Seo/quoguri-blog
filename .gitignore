@@ -14,3 +14,7 @@ game-asset-src/
 browser/
 preview-*.png
 tmp-inspect/
+
+# 게임 업그레이드 작업 폴더 — 검수용 스크린샷과 AI 생성 원본이라 커밋하지 않음
+upgrade-v1/
+__pycache__/
