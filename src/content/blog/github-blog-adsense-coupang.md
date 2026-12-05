@@ -14,7 +14,7 @@ draft: false
 
 ## 결론부터
 
-- **애드센스는 도메인 단위로만 심사해요.** `shye-seo.github.io/quoguri-blog/` 같은 하위 경로는 등록 자체가 안 돼요. 등록할 주소는 `shye-seo.github.io`예요.
+- **애드센스는 도메인 단위로만 심사해요.** `내아이디.github.io/quoguri-blog/` 같은 하위 경로는 등록 자체가 안 돼요. 등록할 주소는 `내아이디.github.io`예요.
 - **github.io는 예외에 해당해요.** 공개 접미사 목록에 올라 있는 호스트라서, 애드센스가 예로 드는 `site.appspot.com`과 같은 방식으로 취급돼요. 실제로 github.io 주소 그대로 소유권 확인을 통과한 사례도 있어요.
 - **ads.txt는 그 호스트의 루트에 있어야 해요.** 프로젝트 페이지의 `public/ads.txt`는 `/quoguri-blog/ads.txt`가 돼서 루트 파일로 인식되지 않아요. 여기서 한 번 더 막혀요.
 - **애드포스트는 네이버 블로그 전용이고, 애드핏은 초대제예요.** 깃허브 블로그로 둘 다 못 해요.
@@ -35,9 +35,9 @@ draft: false
 - `subdomain.example.com` (직접 산 도메인의 서브도메인)
 - `subdomain.example.com/directory` (둘 다)
 
-제 블로그가 마지막 줄에 걸렸어요. `shye-seo.github.io`는 2번에 해당하지만, 뒤에 `/quoguri-blog/`가 붙으면 하위 디렉터리가 돼요. 그래서 신청 화면에서 먼저 막혔던 거예요.
+제 블로그가 마지막 줄에 걸렸어요. `내아이디.github.io`는 2번에 해당하지만, 뒤에 `/quoguri-blog/`가 붙으면 하위 디렉터리가 돼요. 그래서 신청 화면에서 먼저 막혔던 거예요.
 
-여기서 자주 나오는 오해가 "github.io는 서브도메인이라 안 된다"예요. github.io는 공개 접미사 목록에 올라 있어서, 호스트 파트너가 아닌데도 하위 도메인 등록이 허용되는 쪽이에요. 애드센스 고객센터가 예로 드는 `site.appspot.com`과 같은 구조예요. 그래서 등록할 주소를 `https://shye-seo.github.io`로 넣으면 다음 단계로 넘어가요.
+여기서 자주 나오는 오해가 "github.io는 서브도메인이라 안 된다"예요. github.io는 공개 접미사 목록에 올라 있어서, 호스트 파트너가 아닌데도 하위 도메인 등록이 허용되는 쪽이에요. 애드센스 고객센터가 예로 드는 `site.appspot.com`과 같은 구조예요. 그래서 등록할 주소를 `https://내아이디.github.io`로 넣으면 다음 단계로 넘어가요.
 
 한 가지 더. 커스텀 도메인을 붙이면 심사 대상 주소가 바뀌어요. 지금 github.io로 통과시키고 나중에 옮기면 그 도메인으로 다시 보게 돼요.
 
@@ -55,13 +55,13 @@ google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
 
 | 파일을 둔 곳 | 실제로 열리는 주소 | 애드센스가 찾는 주소 | 인식 |
 | --- | --- | --- | --- |
-| `public/ads.txt` | `shye-seo.github.io/quoguri-blog/ads.txt` | `shye-seo.github.io/ads.txt` | 안 됨 |
-| 사용자 사이트 저장소의 `ads.txt` | `shye-seo.github.io/ads.txt` | 같음 | 됨 |
+| `public/ads.txt` | `내아이디.github.io/quoguri-blog/ads.txt` | `내아이디.github.io/ads.txt` | 안 됨 |
+| 사용자 사이트 저장소의 `ads.txt` | `내아이디.github.io/ads.txt` | 같음 | 됨 |
 | 커스텀 도메인 연결 후 `public/ads.txt` | `quoguri.com/ads.txt` | 같음 | 됨 |
 
 푸는 방법은 두 가지예요.
 
-- **`shye-seo.github.io`라는 이름의 저장소를 하나 만들어요.** 여기에 `ads.txt` 한 줄만 넣으면 `https://shye-seo.github.io/ads.txt`로 열려요. 그 저장소는 루트 사이트가 되니까, 빈 페이지 하나와 ads.txt만 있어도 돼요.
+- **`내아이디.github.io`라는 이름의 저장소를 하나 만들어요.** 여기에 `ads.txt` 한 줄만 넣으면 `https://내아이디.github.io/ads.txt`로 열려요. 그 저장소는 루트 사이트가 되니까, 빈 페이지 하나와 ads.txt만 있어도 돼요.
 - **커스텀 도메인을 붙여요.** 프로젝트 페이지에 도메인을 연결하면 그 도메인의 루트가 이 저장소가 돼요. `public/ads.txt`가 바로 루트 파일이 되고, 주소도 짧아져요. DNS에 CNAME을 걸고 HTTPS를 켜면 돼요. 깃허브 페이지스는 인증서를 자동으로 발급해 줘요.
 
 ads.txt는 필수는 아니에요. 구글도 "반드시 사용해야 하는 것은 아니지만 적극 권장한다"고 적어요. 다만 상태가 "찾을 수 없음"으로 뜨면 해결하라고 안내하고, 변경이 반영되기까지 며칠에서 길면 한 달이 걸려요. 그래서 처음부터 자리를 맞춰 두는 편이 편해요.
