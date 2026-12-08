@@ -38,8 +38,7 @@ curl https://generativelanguage.googleapis.com/... \
 브라우저는 내 API를 부르고, 내 API가 Gemini를 불러요. 키는 서버 환경변수에만 있고 브라우저로 나가지 않아요.
 
 ```text
-브라우저  →  /api/chat (Vercel 함수)  →  Gemini API
-         키 없음                      키 있음
+브라우저 (키 없음)  →  /api/chat (키 있음)  →  Gemini API
 ```
 
 Next.js 앱 라우터에서는 파일 하나로 끝나요.
