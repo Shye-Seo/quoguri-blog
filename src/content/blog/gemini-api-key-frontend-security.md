@@ -1,5 +1,5 @@
 ---
-title: 'AI가 만든 사이트, Gemini API 키 노출 안 되게 쓰는 2가지 방법'
+title: 'AI가 만든 사이트, Gemini API 키 노출 막는 2가지 방법'
 description: 'AI한테 시킨 사이트에 Gemini API 키를 넣었는데, 배포하니 개발자 도구에 키가 그대로 보여요. 키를 숨기는 법은 없고, 키가 브라우저로 안 가게 만드는 두 가지를 AI한테 시키는 말과 함께 정리했어요. 무료 한도와 키가 샜을 때 대처도요.'
 pubDate: 2026-12-08
 category: tech
