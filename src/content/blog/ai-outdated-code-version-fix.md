@@ -83,7 +83,7 @@ npm ls tailwindcss
 
 ## 자주 나는 에러 다섯 가지
 
-| 콘솔에 보이는 말 | 실제 원인 | AI한테 시킬 말 |
+| 증상이나 에러 문구 | 실제 원인 | AI한테 시킬 말 |
 | --- | --- | --- |
 | 스타일이 하나도 안 먹어요 | Tailwind 4인데 3 방식 설정을 넣음 | "설치된 tailwindcss 버전을 확인하고 그 버전 공식 설치법으로 다시 해줘" |
 | `useFormState is not a function` | React 19에서 `useActionState`로 이름이 바뀜 | "React 19 기준으로 폼 상태 훅을 다시 써줘" |
