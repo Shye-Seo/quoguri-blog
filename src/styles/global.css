@@ -2186,6 +2186,13 @@ ol {
   margin-top: 1.2em;
 }
 
+/* 본문 링크 색(.prose a)이 버튼 글자를 덮지 않도록 */
+.prose .contact-cta a,
+.prose .contact-cta a:hover {
+  color: #fbf8f1;
+  text-decoration: none;
+}
+
 .contact-hint {
   margin-top: 10px;
   font-size: 13px;
