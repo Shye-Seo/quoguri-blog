@@ -76,7 +76,20 @@ npm test             # 관리자 모듈 테스트
 npm run verify       # 빌드 검증 (개인정보·SEO·robots·sitemap)
 ```
 
+## 도메인 연결 (quoguri.com)
+
+지금은 `https://shye-seo.github.io/quoguri-blog/` 하위 경로에 올라가 있습니다. 도메인을 붙일 때는
+코드를 고치지 않고 저장소 변수만 바꿉니다.
+
+1. GitHub 저장소 **Settings → Pages → Custom domain** 에 `quoguri.com` 을 넣습니다.
+2. DNS 에서 A 레코드 4개(`185.199.108.153`·`185.199.109.153`·`185.199.110.153`·`185.199.111.153`)와
+   `www` CNAME(`shye-seo.github.io`)을 넣습니다.
+3. **Settings → Secrets and variables → Actions → Variables** 에
+   `SITE_URL = https://quoguri.com`, `BASE_PATH = /` 를 추가합니다.
+4. 다시 배포하면 canonical·OG·사이트맵·robots.txt 가 모두 `quoguri.com` 기준으로 바뀝니다.
+   (DNS 가 퍼진 뒤 **Enforce HTTPS** 를 켜면 인증서가 발급됩니다)
+
 ## 라이선스
 
-콘텐츠와 코드 © 2026 쿼구리(서승혜). All rights reserved. 무단 복제·재배포·상업적 이용을 허용하지 않습니다.
+콘텐츠와 코드 © 2026 쿼구리(quoguri). All rights reserved. 무단 복제·재배포·상업적 이용을 허용하지 않습니다.
 동봉 폰트(Paperlogy·Galmuri·Pretendard)와 아이콘은 각 원 배포처의 라이선스를 따릅니다.

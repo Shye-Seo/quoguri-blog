@@ -138,6 +138,14 @@ for (const file of sitemapFiles) {
   const xml = readFileSync(path.join(sitemapDir, file), 'utf8');
   if (/\/admin\//.test(xml)) problems.push(`${file} — 관리자 페이지가 포함됨`);
   if (/\/search\//.test(xml)) problems.push(`${file} — 검색 페이지가 포함됨`);
+
+  // 글에는 lastmod가 있어야 하고, 목록·홈에는 없어야 합니다.
+  const entries = xml.split('<url>').slice(1).map((chunk) => chunk.split('</url>')[0]);
+  const posts = entries.filter((entry) => entry.includes('/posts/'));
+  const missingLastmod = posts.filter((entry) => !/<lastmod>\d{4}-\d{2}-\d{2}T/.test(entry));
+  if (posts.length && missingLastmod.length) {
+    problems.push(`${file} — 글 ${missingLastmod.length}개에 lastmod 없음`);
+  }
 }
 
 /* ── 5. 필수 산출물 ────────────────────────────────────── */

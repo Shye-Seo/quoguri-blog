@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import remarkGfm from 'remark-gfm';
@@ -5,6 +7,7 @@ import sitemap from '@astrojs/sitemap';
 import { unified } from '@astrojs/markdown-remark';
 import { remarkReviewBlocks } from './src/lib/remark-review-blocks.js';
 import { rehypeTableWrap } from './src/lib/rehype-table-wrap.js';
+import { postLastmods } from './src/lib/post-dates.js';
 
 /**
  * 배포 위치에 따라 아래 두 값을 바꾸면 됩니다. (README '도메인 연결' 참고)
@@ -18,6 +21,16 @@ import { rehypeTableWrap } from './src/lib/rehype-table-wrap.js';
 const SITE_URL = (process.env.SITE_URL ?? 'https://shye-seo.github.io').replace(/\/+$/, '');
 const BASE_PATH = process.env.BASE_PATH ?? '/quoguri-blog';
 const base = !BASE_PATH || BASE_PATH === '/' ? undefined : BASE_PATH.replace(/\/+$/, '');
+
+/**
+ * 사이트맵 lastmod — 글 파일의 updatedDate(없으면 pubDate)를 그대로 씁니다.
+ * 목록·홈처럼 글이 아닌 페이지에는 lastmod를 넣지 않습니다.
+ */
+const BLOG_DIR = path.resolve(import.meta.dirname, 'src/content/blog');
+
+/** 빌드 한 번에 한 번만 읽습니다. */
+let lastmodCache;
+const lastmods = () => (lastmodCache ??= postLastmods(BLOG_DIR));
 
 /**
  * 글 본문의 '/images/a.jpg', '/about/' 같은 루트 경로에 base를 붙여 줍니다.
@@ -58,10 +71,14 @@ export default defineConfig({
         !page.includes('/search/'),
       serialize: (item) => {
         const homePath = base ? `${base.replace(/\/$/, '')}/` : '/';
-        const home = new URL(item.url).pathname === homePath;
-        const isPost = item.url.includes('/posts/');
+        const pathname = new URL(item.url).pathname;
+        const home = pathname === homePath;
+        const isPost = pathname.includes('/posts/');
+        const slug = isPost ? decodeURIComponent(pathname.split('/posts/').pop().replace(/\/$/, '')) : '';
+        const lastmod = slug ? lastmods().get(slug) : undefined;
         return {
           ...item,
+          ...(lastmod ? { lastmod } : {}),
           changefreq: isPost ? 'monthly' : 'weekly',
           priority: home ? 1 : isPost ? 0.8 : 0.6,
         };
