@@ -2182,6 +2182,17 @@ ol {
   color: var(--muted);
 }
 
+.contact-cta {
+  margin-top: 1.2em;
+}
+
+.contact-hint {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
 .faq {
   display: flex;
   flex-direction: column;

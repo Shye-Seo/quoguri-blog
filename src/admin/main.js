@@ -2291,6 +2291,7 @@ export function settingsPageHtml(settings) {
     ga4: 'analytics.ga4',
     adsense: 'adsense.client',
     contact: 'contactEmail',
+    contactForm: 'contactFormUrl',
   };
 
   return `
@@ -2346,8 +2347,12 @@ export function settingsPageHtml(settings) {
           </div>
           <div class="fields">
             ${field('contactEmail', '받는 주소', settings.contactEmail, { wide: true, placeholder: 'hello@quoguri.com' })}
+            ${field('contactFormUrl', '문의 폼 주소', settings.contactFormUrl, { wide: true, hint: '구글 폼 등', placeholder: 'https://docs.google.com/forms/d/e/…/viewform' })}
           </div>
-          <p class="panel__note">소개·개인정보처리방침·푸터에 표시돼요. 비워 두면 빈 mailto 링크 없이 다른 안내로 대신합니다.</p>
+          <p class="panel__note">
+            문의 폼 주소를 넣으면 소개·개인정보처리방침·푸터의 <strong>문의하기</strong>가 그 링크로 열리고,
+            메일 주소는 사이트에 나오지 않아요. 폼도 비어 있으면 받는 주소가 mailto로 쓰입니다.
+          </p>
         </section>
 
         <section class="panel">

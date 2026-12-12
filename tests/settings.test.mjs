@@ -128,15 +128,17 @@ test('저장 → 다시 읽기에서 값이 유지되고 날짜가 갱신된다'
   assert.deepEqual(JSON.parse(text), cleanSettings(input));
 });
 
-test('요약은 사이트에 실제로 들어가는 다섯 값을 보여 준다', () => {
+test('요약은 사이트에 실제로 들어가는 여섯 값을 보여 준다', () => {
   const summary = settingsSummary({
     contactEmail: 'hello@quoguri.com',
+    contactFormUrl: 'https://forms.gle/abc123',
     verification: { google: 'g', naver: 'n' },
     analytics: { ga4: 'G-ABC123' },
     adsense: { client: 'ca-pub-1234567890123456' },
   });
-  assert.deepEqual(summary.map((item) => item.key), ['google', 'naver', 'ga4', 'adsense', 'contact']);
+  assert.deepEqual(summary.map((item) => item.key), ['google', 'naver', 'ga4', 'adsense', 'contact', 'contactForm']);
   assert.equal(summary.find((item) => item.key === 'contact').value, 'hello@quoguri.com');
+  assert.equal(summary.find((item) => item.key === 'contactForm').value, 'https://forms.gle/abc123');
 });
 
 test('깨진 JSON은 이해할 수 있는 오류로 바꾼다', () => {

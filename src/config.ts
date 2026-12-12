@@ -7,6 +7,7 @@
  * 저장하는 src/content/pages/site.json 이 기준입니다. (커밋하면 자동 배포)
  *   verification.google / verification.naver   서치콘솔·서치어드바이저 소유확인 코드
  *   contactEmail                               소개·개인정보처리방침·푸터에 표시
+ *   contactFormUrl                             문의 폼 주소(구글 폼 등). 있으면 메일 대신 이 링크가 열립니다
  *   analytics.ga4                              예: G-XXXXXXXXXX
  *   adsense.client / adsense.slotArticle / adsense.slotHome
  *   coupang.partnerId                          예: AF1234567
@@ -56,6 +57,12 @@ export const site = {
   marquee: ['quoguri lab', 'vibe coding', 'daily log', 'web games', 'review', 'desk setup', 'vintage digicam'],
   /** /admin/ → 사이트 설정에서 넣습니다. 비어 있으면 mailto 링크를 아예 그리지 않습니다. */
   contactEmail: pick('PUBLIC_CONTACT_EMAIL', siteFile.contactEmail),
+  /**
+   * 문의 폼 주소(예: 구글 폼 응답 링크). 값이 있으면 개인 메일 주소 대신
+   * 소개·개인정보처리방침·푸터의 '문의하기'가 이 링크로 열립니다.
+   * /^https:\/\/\// 인 주소만 링크로 씁니다.
+   */
+  contactFormUrl: /^https:\/\/\S+$/.test(saved(siteFile.contactFormUrl)) ? saved(siteFile.contactFormUrl) : '',
   /** 비워 두면 화면에 나오지 않습니다. (운영자 개인 계정 주소는 넣지 마세요) */
   socials: {
     instagram: saved(siteFile.socials?.instagram),

@@ -54,7 +54,11 @@ const socials = [
             ))
           }
           <a href={withBase('/privacy/')}>개인정보처리방침</a>
-          {site.contactEmail && <a href={`mailto:${site.contactEmail}`}>문의하기</a>}
+          {site.contactFormUrl ? (
+            <a href={site.contactFormUrl} target="_blank" rel="noopener">문의하기</a>
+          ) : (
+            site.contactEmail && <a href={`mailto:${site.contactEmail}`}>문의하기</a>
+          )}
           {socials.map((social) => (
             <a href={social.href} rel="me noopener" target="_blank">{social.label}</a>
           ))}

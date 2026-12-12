@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { analytics, coupang, site } from '../config';
 import { absoluteUrl, formatDate, withBase } from '../lib/site';
 
-const updated = new Date('2026-11-21');
+const updated = new Date('2026-12-12');
 const description =
   '쿼구리 블로그의 개인정보처리방침 — 쿠키, 방문 분석(Google Analytics 4), 광고(Google AdSense), 제휴 링크(쿠팡 파트너스) 안내.';
 
@@ -52,7 +52,7 @@ const jsonLd = [
       <div class="prose">
         <h2>1. 수집하는 정보</h2>
         <p>
-          {site.name} 블로그는 회원가입 기능이 없고, 이름·전화번호 같은 개인정보를 직접 입력받지 않아요.
+          {site.name} 블로그는 회원가입 기능이 없고, 이름·전화번호 같은 개인정보를 먼저 요구하지 않아요.
           다만 서비스 운영 과정에서 아래 정보가 자동으로 수집될 수 있어요.
         </p>
         <ul>
@@ -60,12 +60,18 @@ const jsonLd = [
           <li>쿠키 및 이와 유사한 기술로 생성되는 이용 기록</li>
           <li>방문 통계 도구(Google Analytics 4)가 수집하는 페이지 조회·유입 경로·체류 시간 같은 이용 기록</li>
         </ul>
+        <p>
+          리뷰 요청·협업 제안·오류 제보를 위해 <strong>문의 폼</strong>을 열어 두고 있고, 이때는 이름·소속(선택),
+          회신받을 연락처, 문의 내용을 직접 적어 주시게 됩니다. 이 내용은 문의 응대에만 쓰고 답변이 끝나면
+          지채 없이 파기해요. 문의 폼은 Google Forms로 받고 있어서, 입력한 내용은 Google의 정책에 따라 전송·보관돼요.
+        </p>
 
         <h2>2. 이용 목적</h2>
         <ul>
           <li>블로그 방문 통계 확인과 콘텐츠 개선</li>
           <li>광고 게재 및 부정 클릭 방지</li>
           <li>오류 확인과 보안 유지</li>
+          <li>문의 폼으로 받은 리뷰 요청·협업 제안·오류 제보에 대한 답변</li>
         </ul>
 
         <h2>3. 쿠키(Cookie)란</h2>
@@ -152,7 +158,13 @@ const jsonLd = [
 
         <h2>9. 문의</h2>
         <p>
-          개인정보 관련 문의는 {site.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : '블로그 운영자'}에게 알려 주세요.
+          개인정보 관련 문의는 {site.contactFormUrl ? (
+            <a href={site.contactFormUrl} target="_blank" rel="noopener">문의 폼</a>
+          ) : site.contactEmail ? (
+            <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+          ) : (
+            '블로그 운영자'
+          )}에게 알려 주세요.
           확인하는 대로 빠르게 답변드릴게요.
         </p>
 

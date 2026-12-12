@@ -144,7 +144,19 @@ const jsonLd = [
             <>
               <h2>{about.contact.heading}</h2>
               {about.contact.paragraph && <p>{about.contact.paragraph}</p>}
-              {site.contactEmail ? (
+              {site.contactFormUrl ? (
+                <>
+                  <p class="contact-cta">
+                    <a class="btn btn--primary" href={site.contactFormUrl} target="_blank" rel="noopener">
+                      문의 남기기
+                    </a>
+                  </p>
+                  <p class="contact-hint">
+                    구글 폼이 새 창으로 열려요. 로그인 없이 이름·연락처·문의 내용만 적으면 되고, 남겨 주신 내용은
+                    답변에만 쓰고 정리합니다.
+                  </p>
+                </>
+              ) : site.contactEmail ? (
                 <p>
                   <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
                 </p>

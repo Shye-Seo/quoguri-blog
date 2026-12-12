@@ -23,6 +23,7 @@ export function todayInput() {
 export function settingsDefaults() {
   return {
     contactEmail: '',
+    contactFormUrl: '',
     verification: { google: '', naver: '' },
     analytics: { ga4: '' },
     adsense: { client: '', slotArticle: '', slotHome: '' },
@@ -77,6 +78,7 @@ export function normalizeSettings(raw) {
 
   return {
     contactEmail: text(data.contactEmail),
+    contactFormUrl: text(data.contactFormUrl),
     verification: {
       google: extractMetaToken(verification.google),
       naver: extractMetaToken(verification.naver),
@@ -105,6 +107,10 @@ export function validateSettings(input) {
 
   if (data.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contactEmail)) {
     errors.push('문의 메일 주소 형식을 확인해 주세요. (예: hello@quoguri.com)');
+  }
+
+  if (data.contactFormUrl && !/^https:\/\/\S+$/.test(data.contactFormUrl)) {
+    errors.push('문의 폼 주소는 https:// 로 시작하는 주소를 넣어 주세요. (예: 구글 폼 링크)');
   }
 
   if (data.analytics.ga4 && !/^G-[A-Z0-9]{4,}$/.test(data.analytics.ga4)) {
@@ -164,5 +170,6 @@ export function settingsSummary(input) {
     { key: 'ga4', label: 'GA4 측정 ID', value: data.analytics.ga4 },
     { key: 'adsense', label: '애드센스 게시자 ID', value: data.adsense.client },
     { key: 'contact', label: '문의 메일', value: data.contactEmail },
+    { key: 'contactForm', label: '문의 폼', value: data.contactFormUrl },
   ];
 }
