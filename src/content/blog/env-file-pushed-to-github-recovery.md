@@ -50,16 +50,16 @@ AI가 코드를 망쳤을 때 되돌리는 방법은 [AI가 하나 고치다 다
 
 어떤 서비스 키가 들어 있었는지 `.env`를 열어 봐요. 그리고 그 서비스에 들어가서 키를 지우고 새로 만들어요. 이름을 바꾸는 걸로는 부족해요. 예전 키가 죽어야 해요.
 
-| 서비스 | 키를 폐기하는 곳과 같이 볼 것 |
-| --- | --- |
-| OpenAI | platform.openai.com의 API keys에서 Revoke하고, Usage에서 사용량과 요금을 봐요. |
-| Gemini, 구글 AI | aistudio.google.com의 API 키에서 삭제하고, Google Cloud 결제를 봐요. |
-| Supabase | Settings의 API에서 `service_role` 키를 재발급하고, Database 비밀번호도 바꿔요. |
-| Firebase | 프로젝트 설정의 서비스 계정에서 키를 삭제하고, 사용량과 결제를 봐요. |
-| AWS | IAM의 액세스 키를 비활성화한 뒤 삭제하고, Billing과 CloudTrail을 봐요. |
-| 카카오 | developers.kakao.com에서 앱 키를 재발급하고, 앱 상태를 봐요. |
-| 토스페이먼츠 | 개발자센터에서 시크릿 키를 재발급하고, 결제 내역을 봐요. |
-| 데이터베이스 | 비밀번호를 바꾸고 접속 IP를 제한한 뒤, 접속 로그를 봐요. |
+서비스마다 폐기하는 곳과 같이 볼 기록이 달라요.
+
+- **OpenAI**: platform.openai.com의 API keys에서 Revoke하고, Usage에서 사용량과 요금을 봐요.
+- **Gemini, 구글 AI**: aistudio.google.com의 API 키에서 삭제하고, Google Cloud 결제를 봐요.
+- **Supabase**: Settings의 API에서 `service_role` 키를 재발급하고, Database 비밀번호도 바꿔요.
+- **Firebase**: 프로젝트 설정의 서비스 계정에서 키를 삭제하고, 사용량과 결제를 봐요.
+- **AWS**: IAM의 액세스 키를 비활성화한 뒤 삭제하고, Billing과 CloudTrail을 봐요.
+- **카카오**: developers.kakao.com에서 앱 키를 재발급하고, 앱 상태를 봐요.
+- **토스페이먼츠**: 개발자센터에서 시크릿 키를 재발급하고, 결제 내역을 봐요.
+- **데이터베이스**: 비밀번호를 바꾸고 접속 IP를 제한한 뒤, 접속 로그를 봐요.
 
 Supabase는 키 종류를 구분해야 해요. `anon` 키는 원래 브라우저에 넣으라고 만든 공개 키예요. 이게 샜다고 바로 큰일은 아니지만, 테이블 접근 권한(RLS)이 꺼져 있으면 데이터가 다 열려요. 반대로 `service_role` 키는 모든 권한을 가진 열쇠라서, 이게 나가면 데이터를 읽고 지울 수 있어요. 이건 반드시 재발급하세요.
 
