@@ -144,6 +144,7 @@ Formspree는 설정의 Spam protection에 reCAPTCHA를 켜는 항목이 있어�
 > 1) 폼에 숨은 칸을 넣어 줘요. Formspree면 이름을 `_gotcha`로, Netlify면 `netlify-honeypot`을 써 줘요.
 > 2) 숨은 칸은 `display: none` 말고 화면 밖으로 밀어서 숨겨 줘요.
 > 3) 도메인 제한과 캡차는 어디서 켜는지 순서대로 알려 줘요.
+>
 > 폼 모양과 받는 항목은 그대로 두고, 스팸 막는 부분만 고쳐 주세요.
 
 폼이 망가졌을 때 되돌리는 방법은 [AI가 하나 고치다 다른 화면을 망쳤을 때](/posts/ai-change-undo-git/)에 있어요. 스팸 막는 코드를 넣다가 폼이 안 보내지면 그 글부터 보세요.
