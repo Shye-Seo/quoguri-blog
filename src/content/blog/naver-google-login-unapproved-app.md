@@ -181,7 +181,7 @@ Callback URL은 PC 5개, 모바일 5개까지 넣을 수 있어요. 운영 주�
 
 로그인 오류는 내 코드가 아니라 콘솔에 적은 주소와 명단에서 갈려요. 구글은 어디로 돌려보낼지를 Google Auth Platform에 적고, 누가 들어올 수 있는지를 Audience에 적어요. 네이버는 API 설정의 주소 두 개와 멤버 관리의 테스트 ID, 검수 상태를 봐요.
 
-오류 화면에 뜬 글자를 먼저 보고 순서대로 맞추면, 내 계정에서만 되던 로그인이 다른 사람에게도 열려요. 문의 내역이나 관리자 페이지가 아무나 보이지 않는지도 궁금하다면 이어서 보면 돼요. [관리자 페이지·문의 내역 남한테 보일 때 막는 법](/posts/admin-page-open-contact-data-check/)에 정리해 뒀어요.
+오류 화면에 뜬 글자를 먼저 보고 순서대로 맞추면, 내 계정에서만 되던 로그인이 다른 사람에게도 열려요. 문의 내역이나 관리자 페이지가 아무나 보이지 않는지도 궁금하다면 이어서 보면 돼요. [관리자 페이지·문의 내역 남한테 보일 때 막는 법](/posts/private-site-contact-data-check/)에 정리해 뒀어요.
 
 *2026년 12월 20일 기준으로 확인했어요. Google Cloud의 OAuth 앱 상태·클라이언트·오류 코드 도움말과 Supabase의 Google 로그인·Redirect URLs 문서를 봤어요. 네이버 로그인의 개발 가이드·사전 검수 가이드·오류 도움말·애플리케이션 관리 문서도 봤어요.*
 
@@ -202,5 +202,5 @@ Callback URL은 PC 5개, 모바일 5개까지 넣을 수 있어요. 운영 주�
 - 대표 키워드: 승인되지 않은 앱, 구글 로그인 오류, 네이버 로그인 오류, redirect_uri_mismatch
 - 검색 의도: AI로 만든 사이트에 구글·네이버 로그인을 붙이고 배포했는데 다른 사람 계정에서 승인되지 않은 앱이나 서비스 설정 오류가 떠서, 개발자 콘솔의 어디를 먼저 고쳐야 할지 모르는 입문자
 - 메타 디스크립션: 내 컴퓨터에서는 되던 구글·네이버 로그인이 배포한 주소나 친구 계정에서는 "승인되지 않은 앱"으로 막혀요. 원인은 대개 배포 주소 등록, 테스트 사용자 등록, 네이버 검수 상태 셋 중 하나예요. 오류 화면에 뜬 글자별로 어디를 먼저 봐야 하는지 순서대로 적었어요.
-- 내부 링크: /posts/supabase-auth-private-webapp-vercel/, /posts/env-file-pushed-to-github-recovery/, /posts/admin-page-open-contact-data-check/
+- 내부 링크: /posts/supabase-auth-private-webapp-vercel/, /posts/env-file-pushed-to-github-recovery/, /posts/private-site-contact-data-check/
 -->
